@@ -15,6 +15,7 @@ import type {
   GitHubTelemetry,
   ScreenId,
   SkinId,
+  TechLensId,
   VisitorPing,
   WorldSnapshot,
 } from './types';
@@ -102,75 +103,277 @@ function parseScreenOverride(raw: string | null): ScreenId | null {
   return null;
 }
 
-function buildReadmeSnippet(origin: string, username: string): string {
+function parseLensOverride(raw: string | null): TechLensId | null {
+  if (raw === 'all' || raw === 'frontend' || raw === 'java' || raw === 'cloud') return raw;
+  return null;
+}
+
+function escHtml(s: string): string {
+  return String(s)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function buildReadmeSnippet(origin: string, username: string, linkedinUrl: string): string {
   const safeOrigin = origin.replace(/\/$/, '');
   return `<div align="center">
 
-<a href="${safeOrigin}/act?cmd=screen:overview">
+<a href="${safeOrigin}/#overview">
   <picture>
-    <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?mode=light" />
-    <img src="${safeOrigin}/viewport.svg?mode=dark" width="100%" alt="${username} Live OS" />
+    <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=overview&mode=light" />
+    <img src="${safeOrigin}/viewport.svg?screen=overview&mode=dark" width="100%" alt="${username} — GitHub Live OS Overview" />
   </picture>
 </a>
 
-<br/><br/>
-
-<a href="${safeOrigin}/act?cmd=screen:overview"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=screen:overview&mode=light" /><img src="${safeOrigin}/btn.svg?id=screen:overview&mode=dark" alt="01 Overview" /></picture></a>
-<a href="${safeOrigin}/act?cmd=screen:tech"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=screen:tech&mode=light" /><img src="${safeOrigin}/btn.svg?id=screen:tech&mode=dark" alt="02 Tech Matrix" /></picture></a>
-<a href="${safeOrigin}/act?cmd=screen:radar"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=screen:radar&mode=light" /><img src="${safeOrigin}/btn.svg?id=screen:radar&mode=dark" alt="03 Radar" /></picture></a>
-<a href="${safeOrigin}/act?cmd=screen:boss"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=screen:boss&mode=light" /><img src="${safeOrigin}/btn.svg?id=screen:boss&mode=dark" alt="04 Hero vs Boss" /></picture></a>
-
 <br/>
 
-<a href="${safeOrigin}/act?cmd=slot:1"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/slot.svg?n=1&mode=light" /><img src="${safeOrigin}/slot.svg?n=1&mode=dark" alt="Action 1" /></picture></a>
-<a href="${safeOrigin}/act?cmd=slot:2"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/slot.svg?n=2&mode=light" /><img src="${safeOrigin}/slot.svg?n=2&mode=dark" alt="Action 2" /></picture></a>
-<a href="${safeOrigin}/act?cmd=slot:3"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/slot.svg?n=3&mode=light" /><img src="${safeOrigin}/slot.svg?n=3&mode=dark" alt="Action 3" /></picture></a>
-<a href="${safeOrigin}/act?cmd=slot:4"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/slot.svg?n=4&mode=light" /><img src="${safeOrigin}/slot.svg?n=4&mode=dark" alt="Action 4" /></picture></a>
+<a href="${safeOrigin}"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=launch&mode=light" /><img src="${safeOrigin}/btn.svg?id=launch&mode=dark" alt="Launch Live OS" /></picture></a>
+<a href="${safeOrigin}/act?cmd=spectrum"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=spectrum&mode=light" /><img src="${safeOrigin}/btn.svg?id=spectrum&mode=dark" alt="Shift Spectrum" /></picture></a>
+<a href="${safeOrigin}/act?cmd=ping"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=ping&mode=light" /><img src="${safeOrigin}/btn.svg?id=ping&mode=dark" alt="Ping Radar" /></picture></a>
+<a href="${linkedinUrl}"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=linkedin&mode=light" /><img src="${safeOrigin}/btn.svg?id=linkedin&mode=dark" alt="Connect" /></picture></a>
 
+</div>
+
+<details>
+<summary><strong>02 // TECH MATRIX — Live Repo-Driven Neural Constellation</strong></summary>
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=tech&mode=light" />
+    <img src="${safeOrigin}/viewport.svg?screen=tech&mode=dark" width="100%" alt="Dynamic Tech Matrix" />
+  </picture>
+  <br/>
+  <a href="${safeOrigin}/act?cmd=lens:all"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=lens:all&mode=light" /><img src="${safeOrigin}/btn.svg?id=lens:all&mode=dark" alt="All Systems" /></picture></a>
+  <a href="${safeOrigin}/act?cmd=lens:frontend"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=lens:frontend&mode=light" /><img src="${safeOrigin}/btn.svg?id=lens:frontend&mode=dark" alt="Frontend to Edge" /></picture></a>
+  <a href="${safeOrigin}/act?cmd=lens:java"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=lens:java&mode=light" /><img src="${safeOrigin}/btn.svg?id=lens:java&mode=dark" alt="Backend and API" /></picture></a>
+  <a href="${safeOrigin}/act?cmd=lens:cloud"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=lens:cloud&mode=light" /><img src="${safeOrigin}/btn.svg?id=lens:cloud&mode=dark" alt="Data and Infra" /></picture></a>
+  <a href="${safeOrigin}/#tech"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=launch&mode=light" /><img src="${safeOrigin}/btn.svg?id=launch&mode=dark" alt="Open Instant Matrix" /></picture></a>
+</div>
+</details>
+
+<details>
+<summary><strong>03 // GLOBAL RADAR — Live Edge Visitor Globe</strong></summary>
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=radar&mode=light" />
+    <img src="${safeOrigin}/viewport.svg?screen=radar&mode=dark" width="100%" alt="Global Visitor Radar" />
+  </picture>
+  <br/>
+  <a href="${safeOrigin}/act?cmd=ping"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=ping&mode=light" /><img src="${safeOrigin}/btn.svg?id=ping&mode=dark" alt="Ping My City" /></picture></a>
+  <a href="${safeOrigin}/#radar"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=launch&mode=light" /><img src="${safeOrigin}/btn.svg?id=launch&mode=dark" alt="Open Live Radar" /></picture></a>
+</div>
+</details>
+
+<details>
+<summary><strong>04 // HERO vs BOSS — Auto-Evolving GitHub Co-op Arena</strong></summary>
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=boss&mode=light" />
+    <img src="${safeOrigin}/viewport.svg?screen=boss&mode=dark" width="100%" alt="Hero vs Boss Arena" />
+  </picture>
+  <br/>
+  <a href="${safeOrigin}/act?cmd=assist"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=assist&mode=light" /><img src="${safeOrigin}/btn.svg?id=assist&mode=dark" alt="Assist Hero" /></picture></a>
+  <a href="${safeOrigin}/act?cmd=crit"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=crit&mode=light" /><img src="${safeOrigin}/btn.svg?id=crit&mode=dark" alt="Overclock Crit" /></picture></a>
+  <a href="${safeOrigin}/act?cmd=shield"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=shield&mode=light" /><img src="${safeOrigin}/btn.svg?id=shield&mode=dark" alt="Fortify Shield" /></picture></a>
+  <a href="${safeOrigin}/#boss"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=play-spa&mode=light" /><img src="${safeOrigin}/btn.svg?id=play-spa&mode=dark" alt="Zero-Refresh Arena" /></picture></a>
+</div>
+</details>
+
+<div align="center">
+<br/>
+<sub>Powered by <a href="https://github.com/SpangorBen/github-live-os"><strong>GitHub Live OS</strong></a> — Fork &amp; deploy your own on Cloudflare Workers in 2 minutes.</sub>
 </div>`;
 }
 
-function renderLandingHtml(origin: string, username: string): string {
-  const snippet = buildReadmeSnippet(origin, username)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;');
+function renderLandingHtml(origin: string, username: string, linkedinUrl: string): string {
+  const safeUser = escHtml(username);
+  const safeLinkedin = escHtml(linkedinUrl);
+  const snippet = escHtml(buildReadmeSnippet(origin, username, linkedinUrl));
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>${username} // GitHub Live OS</title>
+  <title>${safeUser} // GitHub Live OS</title>
   <style>
-    body { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: #0d1117; color: #e6edf3; padding: 24px; }
+    :root { --bg: #0b0f19; --card: #121826; --border: #263248; --fg: #e6edf3; --muted: #8b9bb4; --accent: #00f0ff; --ok: #4ade80; }
+    body.light { --bg: #f8fafc; --card: #ffffff; --border: #cbd5e1; --fg: #0f172a; --muted: #475569; --accent: #1d4ed8; --ok: #16a34a; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--bg); color: var(--fg); padding: 20px 16px 40px; transition: background 180ms, color 180ms; }
     .wrap { max-width: 920px; margin: 0 auto; }
-    h1 { font-size: 18px; margin: 0 0 6px; color: #00f0ff; }
-    p { font-size: 13px; color: #8b949e; margin: 0 0 18px; }
-    .dock { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0; }
-    pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px; overflow-x: auto; font-size: 12px; color: #c9d1d9; }
-    .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #161b22; border: 1px solid #30363d; font-size: 11px; color: #4ade80; }
+    .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    h1 { font-size: 16px; margin: 0; letter-spacing: 0.6px; }
+    .pill { font-size: 11px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--muted); }
+    .pill.live { color: var(--ok); }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .btn { font-family: inherit; font-size: 11.5px; font-weight: 700; padding: 8px 13px; border-radius: 7px; border: 1px solid var(--border); background: var(--card); color: var(--fg); cursor: pointer; transition: transform 100ms, border-color 140ms, background 140ms; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .btn.active { background: var(--accent); color: #041018; border-color: var(--accent); }
+    body.light .btn.active { color: #ffffff; }
+    .btn.rpg-blue { border-color: #0ea5e9; background: rgba(14,165,233,0.18); color: var(--fg); }
+    .btn.rpg-amber { border-color: #f97316; background: rgba(249,115,22,0.18); color: var(--fg); }
+    .btn.rpg-green { border-color: #22c55e; background: rgba(34,197,94,0.18); color: var(--fg); }
+    #viewport { width: 100%; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: var(--card); min-height: 220px; display: flex; align-items: center; justify-content: center; transition: opacity 120ms; }
+    #viewport svg { width: 100%; height: auto; display: block; }
+    #viewport.busy { opacity: 0.65; }
+    .dock { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
+    details { margin-top: 22px; background: var(--card); border: 1px solid var(--border); border-radius: 9px; padding: 12px 14px; }
+    summary { cursor: pointer; font-size: 12px; font-weight: 700; color: var(--fg); }
+    pre { margin: 12px 0 0; background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 12px; overflow-x: auto; font-size: 11.5px; color: var(--muted); }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <h1>${username.toUpperCase()} // GITHUB LIVE OS <span class="tag">LIVE EDGE</span></h1>
-    <p>Self-hostable animated GitHub Profile README OS powered by Cloudflare Workers + SQLite Durable Objects.</p>
-    <img src="/viewport.svg?mode=dark" width="100%" style="border-radius:10px;border:1px solid #30363d;" alt="Live OS viewport" />
-    <div class="dock">
-      <a href="/act?cmd=screen:overview"><img src="/btn.svg?id=screen:overview" alt="Overview" /></a>
-      <a href="/act?cmd=screen:tech"><img src="/btn.svg?id=screen:tech" alt="Tech Matrix" /></a>
-      <a href="/act?cmd=screen:radar"><img src="/btn.svg?id=screen:radar" alt="Radar" /></a>
-      <a href="/act?cmd=screen:boss"><img src="/btn.svg?id=screen:boss" alt="Hero vs Boss" /></a>
+    <div class="top">
+      <div class="brand">
+        <h1>${safeUser.toUpperCase()} // LIVE OS</h1>
+        <span id="statusPill" class="pill live">ZERO-REFRESH SPA</span>
+      </div>
+      <div class="top-actions">
+        <button id="themeBtn" type="button" class="btn">Light Mode</button>
+        <a class="btn" href="https://github.com/${encodeURIComponent(username)}" target="_blank" rel="noopener">GitHub Profile &rarr;</a>
+      </div>
     </div>
-    <div class="dock">
-      <a href="/act?cmd=slot:1"><img src="/slot.svg?n=1" alt="Action 1" /></a>
-      <a href="/act?cmd=slot:2"><img src="/slot.svg?n=2" alt="Action 2" /></a>
-      <a href="/act?cmd=slot:3"><img src="/slot.svg?n=3" alt="Action 3" /></a>
-      <a href="/act?cmd=slot:4"><img src="/slot.svg?n=4" alt="Action 4" /></a>
-    </div>
-    <h2 style="font-size:13px;margin:24px 0 8px;color:#e6edf3;">Drop into your GitHub Profile README.md:</h2>
-    <pre>${snippet}</pre>
+
+    <div id="viewport"><span class="pill">Booting live edge viewport...</span></div>
+
+    <div id="tabs" class="dock"></div>
+    <div id="actions" class="dock"></div>
+
+    <details>
+      <summary>Self-Host README.md Snippet (Option 2 Zero-Refresh Drawers)</summary>
+      <pre>${snippet}</pre>
+    </details>
   </div>
+
+  <script>
+    (function () {
+      const SCREENS = [
+        { id: 'overview', label: '01 OVERVIEW' },
+        { id: 'tech', label: '02 TECH MATRIX' },
+        { id: 'radar', label: '03 RADAR' },
+        { id: 'boss', label: '04 HERO vs BOSS' }
+      ];
+      const LINKEDIN_URL = ${JSON.stringify(safeLinkedin)};
+      const VALID = new Set(['overview', 'tech', 'radar', 'boss']);
+      const state = {
+        screen: VALID.has(location.hash.slice(1)) ? location.hash.slice(1) : 'overview',
+        lens: 'all',
+        mode: window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+      };
+
+      const vp = document.getElementById('viewport');
+      const pill = document.getElementById('statusPill');
+      const themeBtn = document.getElementById('themeBtn');
+
+      function applyBodyTheme() {
+        document.body.classList.toggle('light', state.mode === 'light');
+        themeBtn.textContent = state.mode === 'light' ? 'Dark Mode' : 'Light Mode';
+      }
+
+      async function loadSvg() {
+        const t0 = performance.now();
+        vp.classList.add('busy');
+        try {
+          const qs = new URLSearchParams({ mode: state.mode, screen: state.screen, lens: state.lens, t: String(Date.now()) });
+          const res = await fetch('/viewport.svg?' + qs.toString(), { cache: 'no-store' });
+          const svg = await res.text();
+          vp.innerHTML = svg;
+          const ms = Math.round(performance.now() - t0);
+          pill.textContent = 'LIVE · ' + ms + 'ms';
+        } catch (err) {
+          pill.textContent = 'RETRYING...';
+        } finally {
+          vp.classList.remove('busy');
+        }
+      }
+
+      async function sendAction(cmd) {
+        const t0 = performance.now();
+        vp.classList.add('busy');
+        try {
+          const res = await fetch('/api/act?cmd=' + encodeURIComponent(cmd), { method: 'POST' });
+          const data = await res.json();
+          pill.textContent = (data.message || 'updated') + ' · ' + Math.round(performance.now() - t0) + 'ms';
+          await loadSvg();
+        } catch (err) {
+          pill.textContent = 'ACTION FAILED';
+          vp.classList.remove('busy');
+        }
+      }
+
+      function renderControls() {
+        const tabs = document.getElementById('tabs');
+        tabs.innerHTML = SCREENS.map(s =>
+          '<button type="button" class="btn' + (state.screen === s.id ? ' active' : '') + '" data-screen="' + s.id + '">' + s.label + '</button>'
+        ).join('');
+        tabs.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+          state.screen = b.dataset.screen;
+          history.replaceState(null, '', '#' + state.screen);
+          renderControls();
+          loadSvg();
+        }));
+
+        const actions = document.getElementById('actions');
+        if (state.screen === 'overview') {
+          actions.innerHTML =
+            '<button type="button" class="btn" data-cmd="overclock">OVERCLOCK +10%</button>' +
+            '<button type="button" class="btn" data-cmd="spectrum">SHIFT SPECTRUM</button>' +
+            '<button type="button" class="btn" data-cmd="ping">PING RADAR</button>' +
+            '<a class="btn" href="' + LINKEDIN_URL + '" target="_blank" rel="noopener">CONNECT &rarr;</a>';
+        } else if (state.screen === 'tech') {
+          const lenses = [
+            { id: 'all', label: 'ALL SYSTEMS' },
+            { id: 'frontend', label: 'FRONTEND -> EDGE' },
+            { id: 'java', label: 'BACKEND & API' },
+            { id: 'cloud', label: 'DATA & INFRA' }
+          ];
+          actions.innerHTML = lenses.map(l =>
+            '<button type="button" class="btn' + (state.lens === l.id ? ' active' : '') + '" data-lens="' + l.id + '">' + l.label + '</button>'
+          ).join('');
+        } else if (state.screen === 'radar') {
+          actions.innerHTML =
+            '<button type="button" class="btn" data-cmd="ping">PING MY CITY</button>' +
+            '<button type="button" class="btn" data-cmd="spectrum">SHIFT SPECTRUM</button>' +
+            '<a class="btn" href="' + LINKEDIN_URL + '" target="_blank" rel="noopener">CONNECT &rarr;</a>';
+        } else {
+          actions.innerHTML =
+            '<button type="button" class="btn rpg-blue" data-cmd="assist">ASSIST HERO</button>' +
+            '<button type="button" class="btn rpg-amber" data-cmd="crit">OVERCLOCK CRIT</button>' +
+            '<button type="button" class="btn rpg-green" data-cmd="shield">FORTIFY SHIELD (+200)</button>';
+        }
+
+        actions.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('click', () => sendAction(b.dataset.cmd)));
+        actions.querySelectorAll('[data-lens]').forEach(b => b.addEventListener('click', () => {
+          state.lens = b.dataset.lens;
+          renderControls();
+          loadSvg();
+        }));
+      }
+
+      themeBtn.addEventListener('click', () => {
+        state.mode = state.mode === 'light' ? 'dark' : 'light';
+        applyBodyTheme();
+        loadSvg();
+      });
+
+      window.addEventListener('hashchange', () => {
+        const h = location.hash.slice(1);
+        if (VALID.has(h) && h !== state.screen) {
+          state.screen = h;
+          renderControls();
+          loadSvg();
+        }
+      });
+
+      applyBodyTheme();
+      renderControls();
+      loadSvg();
+    })();
+  </script>
 </body>
 </html>`;
 }
@@ -186,7 +389,6 @@ export default {
         const snap = await stub.getSnapshot(config.defaultScreen, config.defaultSkin);
         const telemetry = await ensureTelemetry(stub, snap.telemetry, env, config.githubUsername, config.includePrivateMetrics);
         const evo = computeEvolution(telemetry, snap.state);
-        // STRICT PRIVACY: Only aggregate numbers & public counts — never private repo names or secrets!
         return Response.json({
           ok: true,
           username: config.githubUsername,
@@ -219,15 +421,15 @@ export default {
       if (url.pathname === '/viewport.svg') {
         const mode = url.searchParams.get('mode') === 'light' ? 'light' : 'dark';
         const overrideScreen = parseScreenOverride(url.searchParams.get('screen'));
+        const overrideLens = parseLensOverride(url.searchParams.get('lens'));
         const snap = await stub.getSnapshot(config.defaultScreen, config.defaultSkin);
         const telemetry = await ensureTelemetry(stub, snap.telemetry, env, config.githubUsername, config.includePrivateMetrics);
         const activeScreen = overrideScreen ?? snap.state.screen;
+        const activeLens = overrideLens ?? snap.state.techLens;
         const evo = computeEvolution(telemetry, snap.state);
         const t = resolveTheme(snap.state.skin, mode);
         const uid = `${t.id}-${activeScreen}`;
 
-        // Count Camo image views without polluting the visitor radar with GitHub's Des Moines proxy servers.
-        // Real visitor city pings are recorded on direct browser /act clicks and direct browser SVG views.
         const ua = request.headers.get('user-agent') ?? '';
         if (ua.toLowerCase().includes('github-camo')) {
           ctx.waitUntil(stub.incrementViews(config.defaultScreen, config.defaultSkin));
@@ -238,14 +440,14 @@ export default {
 
         const content =
           activeScreen === 'tech'
-            ? renderTechMatrixContent(t, uid, snap.state.techLens, telemetry)
+            ? renderTechMatrixContent(t, uid, activeLens, telemetry)
             : activeScreen === 'radar'
               ? renderRadarContent(t, uid, config, snap.state, snap.pings)
               : activeScreen === 'boss'
                 ? renderBossContent(t, uid, telemetry, snap.state, evo)
                 : renderOverviewContent(t, uid, config, telemetry, snap.state, evo, snap.pings);
 
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 460" width="100%" role="img" aria-label="${config.displayName} GitHub Live OS">
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 460" width="100%" role="img" aria-label="${escHtml(config.displayName)} GitHub Live OS">
 ${renderDefs(t, uid, evo, snap.state.charge)}
 <g clip-path="url(#vpClip-${uid})">
 ${renderHudBackdrop(t, uid, activeScreen)}
@@ -262,7 +464,6 @@ ${!t.isLight ? `<rect width="880" height="460" fill="url(#scanlines-${uid})" poi
         const mode = url.searchParams.get('mode') === 'light' ? 'light' : 'dark';
         const snap = await stub.getSnapshot(config.defaultScreen, config.defaultSkin);
         const t = resolveTheme(snap.state.skin, mode);
-        const isLight = t.isLight;
 
         const map: Record<string, { label: string; active: boolean; color: string; sub?: string }> = {
           'screen:overview': { label: '01 OVERVIEW', active: snap.state.screen === 'overview', color: t.primary },
@@ -273,17 +474,19 @@ ${!t.isLight ? `<rect width="880" height="460" fill="url(#scanlines-${uid})" poi
           'lens:frontend': { label: 'FRONTEND -> EDGE', active: snap.state.techLens === 'frontend', color: t.primary },
           'lens:java': { label: 'BACKEND & API', active: snap.state.techLens === 'java', color: t.amber },
           'lens:cloud': { label: 'DATA & INFRA', active: snap.state.techLens === 'cloud', color: t.emerald },
-          assist: { label: 'ASSIST HERO', active: false, color: '#0EA5E9', sub: 'Co-op Strike' },
-          crit: { label: 'OVERCLOCK CRIT', active: false, color: '#F97316', sub: `+${snap.state.partyBuff}% Buff` },
-          shield: { label: 'FORTIFY SHIELD', active: false, color: '#22C55E', sub: '+200 SHD' },
+          assist: { label: 'ASSIST HERO', active: true, color: '#0EA5E9', sub: 'Co-op Strike' },
+          crit: { label: 'OVERCLOCK CRIT', active: true, color: '#F97316', sub: `+${snap.state.partyBuff}% Buff` },
+          shield: { label: 'FORTIFY SHIELD', active: true, color: '#22C55E', sub: '+200 SHD' },
           overclock: { label: 'OVERCLOCK +10%', active: false, color: t.secondary },
           spectrum: { label: 'SHIFT SPECTRUM', active: false, color: t.primary },
           ping: { label: 'PING RADAR', active: false, color: t.accent },
           linkedin: { label: 'CONNECT ->', active: false, color: t.secondary },
+          launch: { label: 'LAUNCH LIVE OS ->', active: true, color: t.primary },
+          'play-spa': { label: 'ZERO-REFRESH ARENA ->', active: true, color: '#A855F7', sub: 'Instant App' },
         };
 
         const btn = map[id] ?? { label: 'LIVE OS', active: false, color: t.primary };
-        const svg = renderButtonSvg(btn.label, btn.active, btn.color, isLight, btn.sub);
+        const svg = renderButtonSvg(btn.label, btn.active, btn.color, t.isLight, btn.sub);
         return new Response(svg, { headers: SVG_HEADERS });
       }
 
@@ -303,6 +506,17 @@ ${!t.isLight ? `<rect width="880" height="460" fill="url(#scanlines-${uid})" poi
         return new Response(svg, { headers: SVG_HEADERS });
       }
 
+      if (url.pathname === '/api/act' && request.method === 'POST') {
+        const cmd = (url.searchParams.get('cmd') ?? '').trim();
+        const snap = await stub.getSnapshot(config.defaultScreen, config.defaultSkin);
+        const telemetry = snap.telemetry ?? buildFallbackTelemetry(config.githubUsername);
+        const evo = computeEvolution(telemetry, snap.state);
+        const ping = readVisitorPing(request, config.location);
+        ctx.waitUntil(stub.recordVisit(ping, config.defaultScreen, config.defaultSkin));
+        const res = await stub.applyAction(cmd, ping.city, ping.country, evo, config.defaultScreen, config.defaultSkin);
+        return Response.json(res, { headers: { 'Cache-Control': 'no-store' } });
+      }
+
       if (url.pathname === '/act') {
         const rawCmd = (url.searchParams.get('cmd') ?? '').trim();
         const snap = await stub.getSnapshot(config.defaultScreen, config.defaultSkin);
@@ -310,7 +524,6 @@ ${!t.isLight ? `<rect width="880" height="460" fill="url(#scanlines-${uid})" poi
         const evo = computeEvolution(telemetry, snap.state);
         const ping = readVisitorPing(request, config.location);
 
-        // Clicking a README button hits the Worker directly from the visitor's browser — record real geo!
         ctx.waitUntil(stub.recordVisit(ping, config.defaultScreen, config.defaultSkin));
 
         let cmd = rawCmd;
@@ -325,7 +538,6 @@ ${!t.isLight ? `<rect width="880" height="460" fill="url(#scanlines-${uid})" poi
             return Response.redirect(`https://github.com/${encodeURIComponent(config.githubUsername)}`, 302);
           }
           if (spec.externalUrl) {
-            // Strictly validated owner-configured URL (never user input)
             return Response.redirect(spec.externalUrl, 302);
           }
           cmd = spec.cmd;
@@ -333,13 +545,12 @@ ${!t.isLight ? `<rect width="880" height="460" fill="url(#scanlines-${uid})" poi
 
         await stub.applyAction(cmd, ping.city, ping.country, evo, config.defaultScreen, config.defaultSkin);
 
-        // Strictly redirect back to the owner's GitHub profile (never open redirect)
         const target = `https://github.com/${encodeURIComponent(config.githubUsername)}`;
         return Response.redirect(target, 302);
       }
 
       if (url.pathname === '/') {
-        return new Response(renderLandingHtml(url.origin, config.githubUsername), {
+        return new Response(renderLandingHtml(url.origin, config.githubUsername, config.linkedinUrl), {
           headers: { 'Content-Type': 'text/html; charset=utf-8' },
         });
       }

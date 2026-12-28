@@ -13,6 +13,9 @@ A self-hostable, animated GitHub Profile README OS powered by **Cloudflare Worke
   - **Hero (`Spark Squire` → `Cyber Paladin` → `Overclock Archon`)**: Levels up from commits, push streaks, closed issues, merged PRs, and passing GitHub Actions (`CI AEGIS` shield).
   - **Boss (`Glitch Wyrmling` → `Legacy Monolith` → `Omega Leviathan`)**: Grows from open bugs (orbiting bug drones), failed GitHub Actions (`ENRAGED` lightning), and idle days (`ENTROPY SHIELD`).
 - **Private Repo Safe**: Counts aggregate commits, language bytes, bug counts, and CI pass/fail totals across private repos when `GITHUB_TOKEN` is set — **never** exposes private repo names, descriptions, URLs, or issue titles.
+- **Zero-Refresh Hybrid Experience**:
+  - **On GitHub**: `01 OVERVIEW` stays visible while `02 TECH MATRIX`, `03 RADAR`, and `04 HERO vs BOSS` expand in native zero-refresh `<details>` drawers (with Boss buttons hidden strictly inside the Boss drawer).
+  - **Companion Instant SPA**: Visiting your Worker root (`https://<your-worker>.workers.dev/`) launches a full zero-refresh `fetch()` app supporting `#overview`, `#tech`, `#radar`, and `#boss` deep-links.
 - **Dark & Light Mode Morph**: Serves a holographic neon deck on GitHub Dark and a clean daylight tactical blueprint on GitHub Light via `<picture>`.
 
 ## Evolution Formulas
