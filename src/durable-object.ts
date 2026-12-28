@@ -97,9 +97,18 @@ export class ProfileWorldDO extends DurableObject<WorkerEnv> {
     this.putJson('squads', squads.slice(0, 12));
   }
 
+  async incrementViews(defaultScreen: ScreenId, defaultSkin: SkinId): Promise<void> {
+    const state = this.getJson<WorldState>('state') ?? defaultState(defaultScreen, defaultSkin);
+    state.visitorCount += 1;
+    this.putJson('state', state);
+  }
+
   async recordVisit(ping: VisitorPing, defaultScreen: ScreenId, defaultSkin: SkinId): Promise<void> {
     const state = this.getJson<WorldState>('state') ?? defaultState(defaultScreen, defaultSkin);
-    const pings = this.getJson<VisitorPing[]>('pings') ?? [];
+    // Purge legacy GitHub Camo proxy city entries (e.g. Des Moines US data center)
+    const pings = (this.getJson<VisitorPing[]>('pings') ?? []).filter(
+      (p) => !(p.city.toLowerCase() === 'des moines' && p.country.toUpperCase() === 'US')
+    );
     const latest = pings[0];
 
     // Dedupe rapid reloads from the same city within 15s to keep the radar lively and accurate

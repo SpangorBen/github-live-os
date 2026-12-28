@@ -208,16 +208,35 @@ export function renderButtonSvg(
   isLight: boolean,
   sublabel?: string
 ): string {
-  const w = Math.max(126, Math.round(label.length * 8.1 + 30));
-  const h = sublabel ? 40 : 30;
-  const bg = active ? accentColor : isLight ? '#F1F5F9' : '#0F172A';
-  const border = active ? accentColor : isLight ? '#93C5FD' : '#334155';
-  const fg = active ? (isLight ? '#FFFFFF' : '#050814') : isLight ? '#0F172A' : '#E6EDF3';
-  const subFg = active ? (isLight ? '#E0F2FE' : '#0F172A') : isLight ? '#475569' : '#94A3B8';
+  const w = Math.max(132, Math.round(label.length * 8.1 + 32));
+  const h = sublabel ? 42 : 30;
+  // Sublabel buttons are the RPG combat controls on 04 HERO vs BOSS — give them a crisp tinted card look
+  const isRpg = Boolean(sublabel);
+  const bg = isRpg
+    ? isLight
+      ? accentColor
+      : '#0B1222'
+    : active
+      ? accentColor
+      : isLight
+        ? '#F1F5F9'
+        : '#0F172A';
+  const border = isRpg ? accentColor : active ? accentColor : isLight ? '#93C5FD' : '#334155';
+  const fg = isRpg
+    ? '#FFFFFF'
+    : active
+      ? isLight
+        ? '#FFFFFF'
+        : '#050814'
+      : isLight
+        ? '#0F172A'
+        : '#E6EDF3';
+  const subFg = isRpg ? (isLight ? '#F8FAFC' : accentColor) : active ? (isLight ? '#E0F2FE' : '#0F172A') : isLight ? '#475569' : '#94A3B8';
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${escXml(label)}">
-  <rect x="0.75" y="0.75" width="${w - 1.5}" height="${h - 1.5}" rx="5" fill="${bg}" stroke="${border}" stroke-width="1.25"/>
-  <text x="${w / 2}" y="${sublabel ? 17 : 19}" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700" fill="${fg}" letter-spacing="0.4">${escXml(label)}</text>
-  ${sublabel ? `<text x="${w / 2}" y="31" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="8.6" font-weight="600" fill="${subFg}">${escXml(sublabel)}</text>` : ''}
+  <rect x="0.75" y="0.75" width="${w - 1.5}" height="${h - 1.5}" rx="5" fill="${bg}" stroke="${border}" stroke-width="${isRpg ? '1.6' : '1.25'}"/>
+  ${isRpg && !isLight ? `<rect x="1.5" y="1.5" width="${w - 3}" height="${h - 3}" rx="4" fill="${accentColor}" fill-opacity="0.22"/>` : ''}
+  <text x="${w / 2}" y="${sublabel ? 18 : 19}" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700" fill="${fg}" letter-spacing="0.4">${escXml(label)}</text>
+  ${sublabel ? `<text x="${w / 2}" y="32" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="8.6" font-weight="600" fill="${subFg}">${escXml(sublabel)}</text>` : ''}
 </svg>`;
 }

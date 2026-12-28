@@ -5,6 +5,7 @@ import { buildTerrainMatrix, renderOverviewContent } from '../src/render/overvie
 import { escXml } from '../src/render/shared';
 import { renderTechMatrixContent } from '../src/render/tech-matrix';
 import { resolveTheme } from '../src/render/themes';
+import { resolveSlot } from '../src/slots';
 import type { GitHubTelemetry, ProfileConfig, WorldState } from '../src/types';
 
 function makeState(overrides: Partial<WorldState> = {}): WorldState {
@@ -176,5 +177,40 @@ describe('SVG safety & privacy wall', () => {
     expect(matrix.length).toBe(14);
     expect(matrix[0].length).toBe(18);
     expect(matrix.flat().every((v) => Number.isFinite(v) && v >= 4 && v <= 118)).toBe(true);
+  });
+});
+
+describe('contextual bottom-row slots', () => {
+  const cfg: ProfileConfig = {
+    githubUsername: 'SpangorBen',
+    displayName: 'Benzzinbi Hamza',
+    tagline: 'Systems Architect',
+    location: 'Casablanca, MA',
+    linkedinUrl: 'https://linkedin.com/in/hamzabenzzinbi',
+    defaultScreen: 'overview',
+    defaultSkin: 'cyberpunk',
+    includePrivateMetrics: true,
+  };
+  const state = makeState();
+  const theme = resolveTheme('cyberpunk', 'dark');
+
+  it('shows Boss Raid controls ONLY on the boss screen', () => {
+    expect(resolveSlot('boss', 1, state, theme, cfg)?.cmd).toBe('assist');
+    expect(resolveSlot('boss', 2, state, theme, cfg)?.cmd).toBe('crit');
+    expect(resolveSlot('boss', 3, state, theme, cfg)?.cmd).toBe('shield');
+    expect(resolveSlot('boss', 4, state, theme, cfg)).toBeNull();
+  });
+
+  it('hides Boss Raid controls on overview and exposes general controls', () => {
+    const cmds = ([1, 2, 3, 4] as const).map((n) => resolveSlot('overview', n, state, theme, cfg)?.cmd);
+    expect(cmds).toEqual(['overclock', 'spectrum', 'ping', 'linkedin']);
+    expect(cmds).not.toContain('assist');
+    expect(cmds).not.toContain('crit');
+    expect(cmds).not.toContain('shield');
+  });
+
+  it('shows Tech Matrix lenses ONLY on the tech screen', () => {
+    const cmds = ([1, 2, 3, 4] as const).map((n) => resolveSlot('tech', n, state, theme, cfg)?.cmd);
+    expect(cmds).toEqual(['lens:all', 'lens:frontend', 'lens:java', 'lens:cloud']);
   });
 });

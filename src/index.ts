@@ -8,6 +8,7 @@ import { renderRadarContent } from './render/radar';
 import { renderButtonSvg, renderDefs, renderHudBackdrop, renderHudForeground } from './render/shared';
 import { renderTechMatrixContent } from './render/tech-matrix';
 import { resolveTheme } from './render/themes';
+import { parseSlotNumber, resolveSlot } from './slots';
 import type {
   ActionResult,
   EvolutionSnapshot,
@@ -31,6 +32,7 @@ const SVG_HEADERS = {
 interface ProfileWorldRpcStub {
   getSnapshot(defaultScreen: ScreenId, defaultSkin: SkinId): Promise<WorldSnapshot>;
   saveTelemetry(telemetry: GitHubTelemetry): Promise<void>;
+  incrementViews(defaultScreen: ScreenId, defaultSkin: SkinId): Promise<void>;
   recordVisit(ping: VisitorPing, defaultScreen: ScreenId, defaultSkin: SkinId): Promise<void>;
   applyAction(
     cmd: string,
@@ -100,7 +102,7 @@ function parseScreenOverride(raw: string | null): ScreenId | null {
   return null;
 }
 
-function buildReadmeSnippet(origin: string, username: string, linkedinUrl: string): string {
+function buildReadmeSnippet(origin: string, username: string): string {
   const safeOrigin = origin.replace(/\/$/, '');
   return `<div align="center">
 
@@ -111,26 +113,25 @@ function buildReadmeSnippet(origin: string, username: string, linkedinUrl: strin
   </picture>
 </a>
 
+<br/><br/>
+
+<a href="${safeOrigin}/act?cmd=screen:overview"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=screen:overview&mode=light" /><img src="${safeOrigin}/btn.svg?id=screen:overview&mode=dark" alt="01 Overview" /></picture></a>
+<a href="${safeOrigin}/act?cmd=screen:tech"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=screen:tech&mode=light" /><img src="${safeOrigin}/btn.svg?id=screen:tech&mode=dark" alt="02 Tech Matrix" /></picture></a>
+<a href="${safeOrigin}/act?cmd=screen:radar"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=screen:radar&mode=light" /><img src="${safeOrigin}/btn.svg?id=screen:radar&mode=dark" alt="03 Radar" /></picture></a>
+<a href="${safeOrigin}/act?cmd=screen:boss"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=screen:boss&mode=light" /><img src="${safeOrigin}/btn.svg?id=screen:boss&mode=dark" alt="04 Hero vs Boss" /></picture></a>
+
 <br/>
 
-<a href="${safeOrigin}/act?cmd=screen:overview"><img src="${safeOrigin}/btn.svg?id=screen:overview" alt="Overview" /></a>
-<a href="${safeOrigin}/act?cmd=screen:tech"><img src="${safeOrigin}/btn.svg?id=screen:tech" alt="Tech Matrix" /></a>
-<a href="${safeOrigin}/act?cmd=screen:radar"><img src="${safeOrigin}/btn.svg?id=screen:radar" alt="Radar" /></a>
-<a href="${safeOrigin}/act?cmd=screen:boss"><img src="${safeOrigin}/btn.svg?id=screen:boss" alt="Hero vs Boss" /></a>
-
-<br/>
-
-<a href="${safeOrigin}/act?cmd=assist"><img src="${safeOrigin}/btn.svg?id=assist" alt="Assist Hero" /></a>
-<a href="${safeOrigin}/act?cmd=crit"><img src="${safeOrigin}/btn.svg?id=crit" alt="Overclock Crit" /></a>
-<a href="${safeOrigin}/act?cmd=shield"><img src="${safeOrigin}/btn.svg?id=shield" alt="Fortify Shield" /></a>
-<a href="${safeOrigin}/act?cmd=spectrum"><img src="${safeOrigin}/btn.svg?id=spectrum" alt="Shift Spectrum" /></a>
-<a href="${linkedinUrl}"><img src="${safeOrigin}/btn.svg?id=linkedin" alt="Connect" /></a>
+<a href="${safeOrigin}/act?cmd=slot:1"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/slot.svg?n=1&mode=light" /><img src="${safeOrigin}/slot.svg?n=1&mode=dark" alt="Action 1" /></picture></a>
+<a href="${safeOrigin}/act?cmd=slot:2"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/slot.svg?n=2&mode=light" /><img src="${safeOrigin}/slot.svg?n=2&mode=dark" alt="Action 2" /></picture></a>
+<a href="${safeOrigin}/act?cmd=slot:3"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/slot.svg?n=3&mode=light" /><img src="${safeOrigin}/slot.svg?n=3&mode=dark" alt="Action 3" /></picture></a>
+<a href="${safeOrigin}/act?cmd=slot:4"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/slot.svg?n=4&mode=light" /><img src="${safeOrigin}/slot.svg?n=4&mode=dark" alt="Action 4" /></picture></a>
 
 </div>`;
 }
 
-function renderLandingHtml(origin: string, username: string, linkedinUrl: string): string {
-  const snippet = buildReadmeSnippet(origin, username, linkedinUrl)
+function renderLandingHtml(origin: string, username: string): string {
+  const snippet = buildReadmeSnippet(origin, username)
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;');
@@ -160,6 +161,12 @@ function renderLandingHtml(origin: string, username: string, linkedinUrl: string
       <a href="/act?cmd=screen:tech"><img src="/btn.svg?id=screen:tech" alt="Tech Matrix" /></a>
       <a href="/act?cmd=screen:radar"><img src="/btn.svg?id=screen:radar" alt="Radar" /></a>
       <a href="/act?cmd=screen:boss"><img src="/btn.svg?id=screen:boss" alt="Hero vs Boss" /></a>
+    </div>
+    <div class="dock">
+      <a href="/act?cmd=slot:1"><img src="/slot.svg?n=1" alt="Action 1" /></a>
+      <a href="/act?cmd=slot:2"><img src="/slot.svg?n=2" alt="Action 2" /></a>
+      <a href="/act?cmd=slot:3"><img src="/slot.svg?n=3" alt="Action 3" /></a>
+      <a href="/act?cmd=slot:4"><img src="/slot.svg?n=4" alt="Action 4" /></a>
     </div>
     <h2 style="font-size:13px;margin:24px 0 8px;color:#e6edf3;">Drop into your GitHub Profile README.md:</h2>
     <pre>${snippet}</pre>
@@ -211,9 +218,12 @@ export default {
         const t = resolveTheme(snap.state.skin, mode);
         const uid = `${t.id}-${activeScreen}`;
 
-        // Log privacy-safe city geo ping in background (skip obvious automated bots, allow Camo/browsers)
+        // Count Camo image views without polluting the visitor radar with GitHub's Des Moines proxy servers.
+        // Real visitor city pings are recorded on direct browser /act clicks and direct browser SVG views.
         const ua = request.headers.get('user-agent') ?? '';
-        if (!isBotOrCamo(ua) || ua.toLowerCase().includes('github-camo')) {
+        if (ua.toLowerCase().includes('github-camo')) {
+          ctx.waitUntil(stub.incrementViews(config.defaultScreen, config.defaultSkin));
+        } else if (!isBotOrCamo(ua)) {
           const ping = readVisitorPing(request, config.location);
           ctx.waitUntil(stub.recordVisit(ping, config.defaultScreen, config.defaultSkin));
         }
@@ -269,12 +279,49 @@ ${!t.isLight ? `<rect width="880" height="460" fill="url(#scanlines-${uid})" poi
         return new Response(svg, { headers: SVG_HEADERS });
       }
 
+      if (url.pathname === '/slot.svg') {
+        const slotNum = parseSlotNumber(url.searchParams.get('n'));
+        if (!slotNum) {
+          return new Response('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>', { headers: SVG_HEADERS });
+        }
+        const mode = url.searchParams.get('mode') === 'light' ? 'light' : 'dark';
+        const snap = await stub.getSnapshot(config.defaultScreen, config.defaultSkin);
+        const t = resolveTheme(snap.state.skin, mode);
+        const spec = resolveSlot(snap.state.screen, slotNum, snap.state, t, config);
+        if (!spec) {
+          return new Response('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>', { headers: SVG_HEADERS });
+        }
+        const svg = renderButtonSvg(spec.label, spec.active, spec.color, t.isLight, spec.sub);
+        return new Response(svg, { headers: SVG_HEADERS });
+      }
+
       if (url.pathname === '/act') {
-        const cmd = (url.searchParams.get('cmd') ?? '').trim();
+        const rawCmd = (url.searchParams.get('cmd') ?? '').trim();
         const snap = await stub.getSnapshot(config.defaultScreen, config.defaultSkin);
         const telemetry = snap.telemetry ?? buildFallbackTelemetry(config.githubUsername);
         const evo = computeEvolution(telemetry, snap.state);
         const ping = readVisitorPing(request, config.location);
+
+        // Clicking a README button hits the Worker directly from the visitor's browser — record real geo!
+        ctx.waitUntil(stub.recordVisit(ping, config.defaultScreen, config.defaultSkin));
+
+        let cmd = rawCmd;
+        if (rawCmd.startsWith('slot:')) {
+          const slotNum = parseSlotNumber(rawCmd.slice(5));
+          if (!slotNum) {
+            return Response.redirect(`https://github.com/${encodeURIComponent(config.githubUsername)}`, 302);
+          }
+          const t = resolveTheme(snap.state.skin, 'dark');
+          const spec = resolveSlot(snap.state.screen, slotNum, snap.state, t, config);
+          if (!spec) {
+            return Response.redirect(`https://github.com/${encodeURIComponent(config.githubUsername)}`, 302);
+          }
+          if (spec.externalUrl) {
+            // Strictly validated owner-configured URL (never user input)
+            return Response.redirect(spec.externalUrl, 302);
+          }
+          cmd = spec.cmd;
+        }
 
         await stub.applyAction(cmd, ping.city, ping.country, evo, config.defaultScreen, config.defaultSkin);
 
@@ -284,7 +331,7 @@ ${!t.isLight ? `<rect width="880" height="460" fill="url(#scanlines-${uid})" poi
       }
 
       if (url.pathname === '/') {
-        return new Response(renderLandingHtml(url.origin, config.githubUsername, config.linkedinUrl), {
+        return new Response(renderLandingHtml(url.origin, config.githubUsername), {
           headers: { 'Content-Type': 'text/html; charset=utf-8' },
         });
       }
