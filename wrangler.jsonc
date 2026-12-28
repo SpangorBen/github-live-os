@@ -1,0 +1,38 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "github-live-os",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-28",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "PROFILE_WORLD",
+        "class_name": "ProfileWorldDO"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "ProfileWorldDO"
+      ]
+    }
+  ],
+  "vars": {
+    "GITHUB_USERNAME": "SpangorBen",
+    "DISPLAY_NAME": "Benzzinbi Hamza",
+    "TAGLINE": "Full-Stack Systems Architect & SaaS Builder",
+    "LOCATION": "Casablanca, MA",
+    "LINKEDIN_URL": "https://linkedin.com/in/hamzabenzzinbi",
+    "DEFAULT_SCREEN": "overview",
+    "DEFAULT_SKIN": "cyberpunk",
+    "INCLUDE_PRIVATE_METRICS": "true"
+  }
+}

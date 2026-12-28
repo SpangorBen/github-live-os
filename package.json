@@ -1,0 +1,23 @@
+{
+  "name": "github-live-os",
+  "version": "1.0.0",
+  "private": false,
+  "description": "Self-hostable animated GitHub Profile README OS powered by Cloudflare Workers, SQLite Durable Objects, live GitHub telemetry (public + private aggregates), and 3-stage evolving Hero vs. Boss sprites.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "types": "wrangler types",
+    "test": "vitest run",
+    "build": "esbuild src/index.ts --bundle --format=esm --platform=neutral --external:cloudflare:workers --outfile=dist/worker.js"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250501.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.1.0",
+    "wrangler": "^4.14.0"
+  },
+  "license": "MIT"
+}

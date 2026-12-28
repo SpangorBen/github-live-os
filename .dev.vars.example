@@ -1,0 +1,11 @@
+# Copy to .dev.vars for local development only (NEVER commit .dev.vars).
+# In production, run: npx wrangler secret put GITHUB_TOKEN
+#
+# Use a fine-grained read-only GitHub Personal Access Token with:
+# - Metadata: Read-only
+# - Contents: Read-only (for private repo languages)
+# - Issues: Read-only (for aggregate bug counts)
+# - Pull requests: Read-only (for merged PR counts)
+# - Actions: Read-only (for aggregate CI pass/fail counts)
+# Private repo names, descriptions, and URLs are NEVER exposed in SVGs or /health.
+GITHUB_TOKEN=github_pat_replace_me
