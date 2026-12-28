@@ -37,6 +37,8 @@ export interface GitHubTelemetry {
   dailyCommits: number[];
   /** Aggregate byte counts across public (+ optionally private) repos — names never leak. */
   languageBytes: Record<string, number>;
+  /** Aggregate repo counts per detected framework/tool/infra across public (+ optional private) repos — names never leak. */
+  detectedTechs: Record<string, number>;
   /** STRICTLY public repositories only (isPrivate === false). */
   publicFeaturedRepos: FeaturedPublicRepo[];
   privateMetricsEnabled: boolean;

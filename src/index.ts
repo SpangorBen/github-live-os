@@ -75,7 +75,7 @@ async function ensureTelemetry(
   username: string,
   includePrivate: boolean
 ): Promise<GitHubTelemetry> {
-  if (existing && Date.now() - existing.fetchedAt < TELEMETRY_TTL_MS) {
+  if (existing && existing.detectedTechs && Date.now() - existing.fetchedAt < TELEMETRY_TTL_MS) {
     return existing;
   }
   try {
@@ -201,6 +201,14 @@ export default {
           openBugs: telemetry.openBugs,
           hero: { level: evo.heroLevel, stage: evo.heroStage, name: evo.heroMeta.name, rank: evo.heroMeta.rank },
           boss: { level: evo.bossLevel, stage: evo.bossStage, name: evo.bossMeta.name, rank: evo.bossMeta.rank },
+          topTechs: Object.entries(telemetry.detectedTechs ?? {})
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 8)
+            .map(([name]) => name),
+          topLanguages: Object.entries(telemetry.languageBytes ?? {})
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 6)
+            .map(([name]) => name),
           screen: snap.state.screen,
           skin: snap.state.skin,
           visitorCount: snap.state.visitorCount,
@@ -263,8 +271,8 @@ ${!t.isLight ? `<rect width="880" height="460" fill="url(#scanlines-${uid})" poi
           'screen:boss': { label: '04 HERO vs BOSS', active: snap.state.screen === 'boss', color: '#EF4444' },
           'lens:all': { label: 'ALL SYSTEMS', active: snap.state.techLens === 'all', color: t.primary },
           'lens:frontend': { label: 'FRONTEND -> EDGE', active: snap.state.techLens === 'frontend', color: t.primary },
-          'lens:java': { label: 'JAVA MICROSERV', active: snap.state.techLens === 'java', color: t.amber },
-          'lens:cloud': { label: 'DATA & CLOUD', active: snap.state.techLens === 'cloud', color: t.emerald },
+          'lens:java': { label: 'BACKEND & API', active: snap.state.techLens === 'java', color: t.amber },
+          'lens:cloud': { label: 'DATA & INFRA', active: snap.state.techLens === 'cloud', color: t.emerald },
           assist: { label: 'ASSIST HERO', active: false, color: '#0EA5E9', sub: 'Co-op Strike' },
           crit: { label: 'OVERCLOCK CRIT', active: false, color: '#F97316', sub: `+${snap.state.partyBuff}% Buff` },
           shield: { label: 'FORTIFY SHIELD', active: false, color: '#22C55E', sub: '+200 SHD' },

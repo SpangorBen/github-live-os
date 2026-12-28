@@ -40,8 +40,8 @@ export function resolveSlot(
   if (screen === 'tech') {
     if (slotNum === 1) return { cmd: 'lens:all', label: 'ALL SYSTEMS', active: state.techLens === 'all', color: theme.primary };
     if (slotNum === 2) return { cmd: 'lens:frontend', label: 'FRONTEND -> EDGE', active: state.techLens === 'frontend', color: theme.primary };
-    if (slotNum === 3) return { cmd: 'lens:java', label: 'JAVA MICROSERV', active: state.techLens === 'java', color: theme.amber };
-    return { cmd: 'lens:cloud', label: 'DATA & CLOUD', active: state.techLens === 'cloud', color: theme.emerald };
+    if (slotNum === 3) return { cmd: 'lens:java', label: 'BACKEND & API', active: state.techLens === 'java', color: theme.amber };
+    return { cmd: 'lens:cloud', label: 'DATA & INFRA', active: state.techLens === 'cloud', color: theme.emerald };
   }
 
   if (screen === 'radar') {

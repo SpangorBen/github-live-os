@@ -3,7 +3,7 @@ import { computeEvolution } from '../src/evolution';
 import { sanitizeGraphQLUser, type RawGraphQLUser } from '../src/github';
 import { buildTerrainMatrix, renderOverviewContent } from '../src/render/overview';
 import { escXml } from '../src/render/shared';
-import { renderTechMatrixContent } from '../src/render/tech-matrix';
+import { buildDynamicTechGraph, renderTechMatrixContent } from '../src/render/tech-matrix';
 import { resolveTheme } from '../src/render/themes';
 import { resolveSlot } from '../src/slots';
 import type { GitHubTelemetry, ProfileConfig, WorldState } from '../src/types';
@@ -43,6 +43,7 @@ function makeTelemetry(overrides: Partial<GitHubTelemetry> = {}): GitHubTelemetr
     mergedPRs: 0,
     dailyCommits: [0, 1, 2, 0, 5, 3, 2],
     languageBytes: { TypeScript: 50000, Java: 25000 },
+    detectedTechs: { 'Next.js': 2, Docker: 1 },
     publicFeaturedRepos: [{ name: 'open-demo', lang: 'TypeScript', desc: 'Public app', stars: 2 }],
     privateMetricsEnabled: true,
     dataSource: 'graphql',
@@ -126,6 +127,7 @@ describe('SVG safety & privacy wall', () => {
             isPrivate: true,
             primaryLanguage: { name: 'TypeScript' },
             languages: { edges: [{ size: 90000, node: { name: 'TypeScript' } }] },
+            rootTree: { entries: [{ name: 'Dockerfile' }, { name: 'next.config.ts' }] },
             openBugIssues: { totalCount: 3 },
             openIssues: { totalCount: 3 },
             pushedAt: new Date().toISOString(),
@@ -148,6 +150,8 @@ describe('SVG safety & privacy wall', () => {
     expect(telemetry.commits365).toBe(350);
     expect(telemetry.openBugs).toBe(3); // private bug count aggregated!
     expect(telemetry.languageBytes.TypeScript).toBe(90000); // private language bytes aggregated!
+    expect(telemetry.detectedTechs.Docker).toBe(1); // private manifest signal aggregated!
+    expect(telemetry.detectedTechs['Next.js']).toBe(1);
     expect(JSON.stringify(telemetry)).not.toContain(secretName);
     expect(JSON.stringify(telemetry)).not.toContain('confidential');
 
@@ -212,5 +216,26 @@ describe('contextual bottom-row slots', () => {
   it('shows Tech Matrix lenses ONLY on the tech screen', () => {
     const cmds = ([1, 2, 3, 4] as const).map((n) => resolveSlot('tech', n, state, theme, cfg)?.cmd);
     expect(cmds).toEqual(['lens:all', 'lens:frontend', 'lens:java', 'lens:cloud']);
+  });
+});
+
+describe('dynamic repo-driven Tech Matrix', () => {
+  it('adapts completely to a Python + Rust + Docker + PostgreSQL profile with zero hardcoded Java/Angular nodes', () => {
+    const theme = resolveTheme('cyberpunk', 'dark');
+    const pyTelemetry = makeTelemetry({
+      languageBytes: { Python: 80000, Rust: 45000 },
+      detectedTechs: { Docker: 4, PostgreSQL: 3, FastAPI: 2 },
+      publicFeaturedRepos: [{ name: 'rust-api', lang: 'Rust', desc: 'Fast API', stars: 9 }],
+    });
+    const graph = buildDynamicTechGraph(pyTelemetry, theme);
+    const labels = graph.nodes.map((n) => n.label);
+    expect(labels).toContain('Python');
+    expect(labels).toContain('Rust');
+    expect(labels).toContain('Docker');
+    expect(labels).toContain('PostgreSQL');
+    expect(labels).not.toContain('Angular');
+    expect(labels).not.toContain('Spring Boot');
+    expect(labels).not.toContain('Kafka');
+    expect(graph.links.length).toBeGreaterThan(0);
   });
 });

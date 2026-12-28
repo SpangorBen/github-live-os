@@ -8,6 +8,8 @@ export interface RawRepoNode {
   pushedAt?: string | null;
   primaryLanguage?: { name: string } | null;
   languages?: { edges?: Array<{ size: number; node?: { name: string } | null }> };
+  repositoryTopics?: { nodes?: Array<{ topic?: { name: string } | null }> };
+  rootTree?: { entries?: Array<{ name: string }> } | null;
   openBugIssues?: { totalCount: number };
   openIssues?: { totalCount: number };
 }
@@ -34,6 +36,103 @@ export interface RawGraphQLUser {
 
 const UA = 'github-live-os-worker/1.0';
 
+const ROOT_ENTRY_TECH_MAP: Record<string, string> = {
+  'next.config.js': 'Next.js',
+  'next.config.mjs': 'Next.js',
+  'next.config.ts': 'Next.js',
+  'angular.json': 'Angular',
+  'vite.config.ts': 'Vite',
+  'vite.config.js': 'Vite',
+  'vite.config.mjs': 'Vite',
+  'tailwind.config.js': 'Tailwind',
+  'tailwind.config.ts': 'Tailwind',
+  'tailwind.config.cjs': 'Tailwind',
+  'postcss.config.mjs': 'Tailwind',
+  'wrangler.jsonc': 'CF Workers',
+  'wrangler.toml': 'CF Workers',
+  'wrangler.json': 'CF Workers',
+  dockerfile: 'Docker',
+  'docker-compose.yml': 'Docker',
+  'docker-compose.yaml': 'Docker',
+  'compose.yml': 'Docker',
+  'compose.yaml': 'Docker',
+  'pom.xml': 'Spring / JVM',
+  'build.gradle': 'Spring / JVM',
+  'build.gradle.kts': 'Spring / JVM',
+  'package.json': 'Node.js',
+  supabase: 'Supabase',
+  prisma: 'Prisma',
+  'drizzle.config.ts': 'Drizzle',
+  'vercel.json': 'Vercel',
+  'cargo.toml': 'Rust',
+  'go.mod': 'Go',
+  'requirements.txt': 'Python',
+  'pyproject.toml': 'Python',
+  'composer.json': 'Laravel / PHP',
+  artisan: 'Laravel / PHP',
+  '.github': 'GH Actions',
+  'terraform.tf': 'Terraform',
+  'main.tf': 'Terraform',
+  'k8s': 'Kubernetes',
+  'kubernetes': 'Kubernetes',
+  'nginx.conf': 'Nginx',
+};
+
+const TOPIC_TECH_MAP: Record<string, string> = {
+  react: 'React',
+  reactjs: 'React',
+  nextjs: 'Next.js',
+  'next-js': 'Next.js',
+  angular: 'Angular',
+  vue: 'Vue',
+  vuejs: 'Vue',
+  svelte: 'Svelte',
+  sveltekit: 'Svelte',
+  astro: 'Astro',
+  tailwind: 'Tailwind',
+  tailwindcss: 'Tailwind',
+  vite: 'Vite',
+  flutter: 'Flutter',
+  spring: 'Spring / JVM',
+  springboot: 'Spring / JVM',
+  'spring-boot': 'Spring / JVM',
+  nestjs: 'NestJS',
+  express: 'Express',
+  fastapi: 'FastAPI',
+  django: 'Django',
+  laravel: 'Laravel / PHP',
+  kafka: 'Kafka',
+  'apache-kafka': 'Kafka',
+  keycloak: 'Keycloak',
+  microservices: 'API Gateway',
+  graphql: 'GraphQL',
+  grpc: 'gRPC',
+  socketio: 'Socket.io',
+  'socket-io': 'Socket.io',
+  websockets: 'Socket.io',
+  websocket: 'Socket.io',
+  docker: 'Docker',
+  kubernetes: 'Kubernetes',
+  k8s: 'Kubernetes',
+  terraform: 'Terraform',
+  postgresql: 'PostgreSQL',
+  postgres: 'PostgreSQL',
+  mysql: 'MySQL',
+  mongodb: 'MongoDB',
+  mongo: 'MongoDB',
+  redis: 'Redis',
+  sqlite: 'SQLite',
+  supabase: 'Supabase',
+  firebase: 'Firebase',
+  prisma: 'Prisma',
+  drizzle: 'Drizzle',
+  cloudflare: 'CF Workers',
+  'cloudflare-workers': 'CF Workers',
+  vercel: 'Vercel',
+  nginx: 'Nginx',
+  'github-actions': 'GH Actions',
+};
+
 export function computeStreakAndIdle(dailyCommits: number[]): { streakDays: number; idleDays: number } {
   if (dailyCommits.length === 0) return { streakDays: 0, idleDays: 0 };
 
@@ -43,7 +142,6 @@ export function computeStreakAndIdle(dailyCommits: number[]): { streakDays: numb
     idleDays++;
   }
 
-  // Allow 0 commits today if yesterday had commits (grace window for ongoing day)
   let startIdx = dailyCommits.length - 1;
   if (dailyCommits[startIdx] === 0 && startIdx > 0 && dailyCommits[startIdx - 1] > 0) {
     startIdx--;
@@ -60,8 +158,9 @@ export function computeStreakAndIdle(dailyCommits: number[]): { streakDays: numb
 
 /**
  * STRICT PRIVACY SANITIZER:
- * Aggregates language bytes, bug counts, and push recency across public (+ optional private) repos,
- * while guaranteeing that NO private repo name, description, URL, or issue title can ever leave this function.
+ * Aggregates language bytes, detected framework/infra counts, bug counts, and push recency
+ * across public (+ optional private) repos, while guaranteeing that NO private repo name,
+ * description, raw filename, URL, or issue title can ever leave this function.
  */
 export function sanitizeGraphQLUser(
   data: RawGraphQLUser,
@@ -76,6 +175,7 @@ export function sanitizeGraphQLUser(
   const { streakDays, idleDays: calendarIdle } = computeStreakAndIdle(dailyCommits);
 
   const languageBytes: Record<string, number> = {};
+  const detectedTechs: Record<string, number> = {};
   const publicFeaturedRepos: FeaturedPublicRepo[] = [];
   let openBugs = 0;
   let latestPushMs = 0;
@@ -109,7 +209,22 @@ export function sanitizeGraphQLUser(
       }
     }
 
-    // Aggregate bug counts only (label:bug preferred; fallback to open issues capped conservatively)
+    // Deduplicate detected techs per repo so one repo counts at most once per tech
+    const repoTechSet = new Set<string>();
+    for (const entry of repo.rootTree?.entries ?? []) {
+      const mapped = ROOT_ENTRY_TECH_MAP[entry.name.toLowerCase()];
+      if (mapped) repoTechSet.add(mapped);
+    }
+    for (const tn of repo.repositoryTopics?.nodes ?? []) {
+      const rawTopic = tn.topic?.name?.toLowerCase();
+      if (!rawTopic) continue;
+      const mapped = TOPIC_TECH_MAP[rawTopic];
+      if (mapped) repoTechSet.add(mapped);
+    }
+    for (const tech of repoTechSet) {
+      detectedTechs[tech] = (detectedTechs[tech] ?? 0) + 1;
+    }
+
     const bugs = repo.openBugIssues?.totalCount ?? 0;
     const allOpen = repo.openIssues?.totalCount ?? 0;
     openBugs += bugs > 0 ? bugs : Math.min(allOpen, 12);
@@ -138,6 +253,7 @@ export function sanitizeGraphQLUser(
     mergedPRs: Math.max(0, data.mergedPRs?.totalCount ?? data.contributionsCollection.totalPullRequestContributions ?? 0),
     dailyCommits,
     languageBytes,
+    detectedTechs,
     publicFeaturedRepos,
     privateMetricsEnabled: includePrivate,
     dataSource: 'graphql',
@@ -177,6 +293,14 @@ query($login: String!) {
         primaryLanguage { name }
         languages(first: 5, orderBy: { field: SIZE, direction: DESC }) {
           edges { size node { name } }
+        }
+        repositoryTopics(first: 8) {
+          nodes { topic { name } }
+        }
+        rootTree: object(expression: "HEAD:") {
+          ... on Tree {
+            entries { name }
+          }
         }
         openBugIssues: issues(states: OPEN, labels: ["bug"]) { totalCount }
         openIssues: issues(states: OPEN) { totalCount }
@@ -247,14 +371,12 @@ export async function fetchGitHubTelemetry(
           .filter((r) => includePrivate || !r.isPrivate)
           .slice(0, 6)
           .map((r) => r.name);
-        // Repo names are discarded immediately after fetching aggregate pass/fail counts
         const ciCounts = await fetchActionRunCounts(username, candidateRepos, headers);
         return sanitizeGraphQLUser(user, includePrivate, ciCounts);
       }
     }
   }
 
-  // Public REST fallback (no token required — zero private data accessed)
   const restHeaders: Record<string, string> = {
     Accept: 'application/vnd.github+json',
     'User-Agent': UA,
@@ -277,6 +399,7 @@ export async function fetchGitHubTelemetry(
           name: string;
           description: string | null;
           language: string | null;
+          topics?: string[];
           stargazers_count: number;
           open_issues_count: number;
           pushed_at: string;
@@ -289,6 +412,7 @@ export async function fetchGitHubTelemetry(
       : [];
 
     const languageBytes: Record<string, number> = {};
+    const detectedTechs: Record<string, number> = {};
     const publicFeaturedRepos: FeaturedPublicRepo[] = [];
     let openBugs = 0;
     let latestPushMs = 0;
@@ -296,6 +420,10 @@ export async function fetchGitHubTelemetry(
     for (const r of reposJson) {
       if (r.private) continue;
       if (r.language) languageBytes[r.language] = (languageBytes[r.language] ?? 0) + 10_000;
+      for (const topic of r.topics ?? []) {
+        const mapped = TOPIC_TECH_MAP[topic.toLowerCase()];
+        if (mapped) detectedTechs[mapped] = (detectedTechs[mapped] ?? 0) + 1;
+      }
       openBugs += Math.min(r.open_issues_count ?? 0, 10);
       const ms = Date.parse(r.pushed_at ?? '');
       if (Number.isFinite(ms) && ms > latestPushMs) latestPushMs = ms;
@@ -309,7 +437,6 @@ export async function fetchGitHubTelemetry(
       }
     }
 
-    // Approximate recent public push activity into a 90-day array when unauthenticated
     const dailyCommits = new Array<number>(90).fill(0);
     let recentCommitSum = 0;
     const now = Date.now();
@@ -343,6 +470,7 @@ export async function fetchGitHubTelemetry(
       mergedPRs: 0,
       dailyCommits,
       languageBytes,
+      detectedTechs,
       publicFeaturedRepos,
       privateMetricsEnabled: false,
       dataSource: 'rest-public',
@@ -369,6 +497,7 @@ export function buildFallbackTelemetry(username: string): GitHubTelemetry {
     mergedPRs: 0,
     dailyCommits: new Array<number>(90).fill(0),
     languageBytes: {},
+    detectedTechs: {},
     publicFeaturedRepos: [],
     privateMetricsEnabled: false,
     dataSource: 'fallback',
