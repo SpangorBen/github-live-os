@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { computeEvolution } from '../src/evolution';
 import { sanitizeGraphQLUser, type RawGraphQLUser } from '../src/github';
 import { buildTerrainMatrix, renderOverviewContent } from '../src/render/overview';
-import { escXml } from '../src/render/shared';
+import { escXml, renderDrawerBarSvg } from '../src/render/shared';
 import { buildDynamicTechGraph, renderTechMatrixContent } from '../src/render/tech-matrix';
 import { resolveTheme } from '../src/render/themes';
 import { resolveSlot } from '../src/slots';
@@ -237,5 +237,100 @@ describe('dynamic repo-driven Tech Matrix', () => {
     expect(labels).not.toContain('Spring Boot');
     expect(labels).not.toContain('Kafka');
     expect(graph.links.length).toBeGreaterThan(0);
+  });
+});
+
+describe('totalRepoCommits, cyber drawer bars, and oscilloscope waves', () => {
+  it('aggregates totalRepoCommits from non-fork repos (including private) without leaking names', () => {
+    const secretName = 'PRIVATE_COMMIT_REPO';
+    const raw: RawGraphQLUser = {
+      login: 'SpangorBen',
+      publicRepos: { totalCount: 1 },
+      contributionsCollection: {
+        totalCommitContributions: 5,
+        restrictedContributionsCount: 2,
+        totalPullRequestContributions: 0,
+        contributionCalendar: {
+          totalContributions: 7,
+          weeks: [{ contributionDays: [{ date: '2026-12-28', contributionCount: 7 }] }],
+        },
+      },
+      repositories: {
+        nodes: [
+          {
+            name: secretName,
+            description: 'private',
+            isPrivate: true,
+            isFork: false,
+            defaultBranchRef: { target: { history: { totalCount: 140 } } },
+          },
+          {
+            name: 'public-app',
+            description: 'public',
+            isPrivate: false,
+            isFork: false,
+            defaultBranchRef: { target: { history: { totalCount: 60 } } },
+          },
+          {
+            name: 'someone-else-fork',
+            description: 'fork',
+            isPrivate: false,
+            isFork: true,
+            defaultBranchRef: { target: { history: { totalCount: 5000 } } },
+          },
+        ],
+      },
+    };
+    const telemetry = sanitizeGraphQLUser(raw, true, { greenCI: 0, failedCI: 0 });
+    expect(telemetry.totalRepoCommits).toBe(200);
+    expect(JSON.stringify(telemetry)).not.toContain(secretName);
+  });
+
+  it('renders valid cyber drawer bars for tech, radar, and boss with live stats and no private leaks', () => {
+    const theme = resolveTheme('cyberpunk', 'dark');
+    const telemetry = makeTelemetry({
+      detectedTechs: { Docker: 3, 'Next.js': 2, 'CF Workers': 1 },
+      publicFeaturedRepos: [{ name: 'open-demo', lang: 'TypeScript', desc: 'Public app', stars: 2 }],
+    });
+    const state = makeState({ visitorCount: 42 });
+    const evo = computeEvolution(telemetry, state);
+    const pings = [{ city: 'Casablanca', country: 'MA', latDeg: 33.57, lonDeg: -7.59, ts: Date.now() }];
+
+    const techBar = renderDrawerBarSvg(theme, 't-bar', 'tech', telemetry, state, evo, pings);
+    const radarBar = renderDrawerBarSvg(theme, 't-bar', 'radar', telemetry, state, evo, pings);
+    const bossBar = renderDrawerBarSvg(theme, 't-bar', 'boss', telemetry, state, evo, pings);
+
+    expect(techBar).toContain('NEURAL TECH MATRIX');
+    expect(techBar).toContain('CLICK TO EXPAND');
+    expect(techBar).toContain('Docker');
+    expect(radarBar).toContain('GLOBAL VISITOR RADAR');
+    expect(radarBar).toContain('42 EDGE HITS');
+    expect(radarBar).toContain('CASABLANCA');
+    expect(bossBar).toContain('HERO vs BOSS ARENA');
+    expect(bossBar).toContain(evo.heroMeta.name);
+    expect(bossBar).toContain(evo.bossMeta.name);
+  });
+
+  it('renders persistent oscilloscope base traces with pulse-wave overlays in overview', () => {
+    const theme = resolveTheme('cyberpunk', 'dark');
+    const cfg: ProfileConfig = {
+      githubUsername: 'SpangorBen',
+      displayName: 'Benzzinbi Hamza',
+      tagline: 'Systems Architect',
+      location: 'Casablanca, MA',
+      linkedinUrl: 'https://linkedin.com/in/hamzabenzzinbi',
+      defaultScreen: 'overview',
+      defaultSkin: 'cyberpunk',
+      includePrivateMetrics: true,
+    };
+    const telemetry = makeTelemetry({ commits365: 7, totalRepoCommits: 412 });
+    const state = makeState();
+    const evo = computeEvolution(telemetry, state);
+    const svg = renderOverviewContent(theme, 'ov1', cfg, telemetry, state, evo, []);
+
+    expect(svg).toContain('412 COMMITS');
+    expect(svg).toContain('opacity="0.34"');
+    expect(svg).toContain('pulse-wave-ov1');
+    expect(svg).not.toContain('flow-wave-ov1');
   });
 });

@@ -24,6 +24,7 @@ export interface GitHubTelemetry {
   username: string;
   publicRepoCount: number;
   commits365: number;
+  totalRepoCommits?: number;
   totalContributions365: number;
   restrictedContributions: number;
   streakDays: number;

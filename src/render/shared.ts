@@ -88,6 +88,8 @@ export function renderDefs(t: ThemePalette, uid: string, evo: EvolutionSnapshot,
       <style>
         .flow-wave-${uid} { stroke-dasharray: 240; stroke-dashoffset: 240; animation: waveRun-${uid} ${(3.2 / speed).toFixed(2)}s linear infinite; }
         @keyframes waveRun-${uid} { 0% { stroke-dashoffset: 240; } 100% { stroke-dashoffset: -240; } }
+        .pulse-wave-${uid} { stroke-dasharray: 48 220; stroke-dashoffset: 268; animation: pulseRun-${uid} ${(2.6 / speed).toFixed(2)}s linear infinite; }
+        @keyframes pulseRun-${uid} { 0% { stroke-dashoffset: 268; } 100% { stroke-dashoffset: 0; } }
         .dash-march-${uid} { stroke-dasharray: 6 6; animation: march-${uid} ${(2.2 / speed).toFixed(2)}s linear infinite; }
         @keyframes march-${uid} { to { stroke-dashoffset: -24; } }
         .ticker-scroll-${uid} { animation: tickerMove-${uid} 28s linear infinite; }
@@ -163,7 +165,7 @@ export function renderHudForeground(
   }
 
   const c = 14;
-  const latestCity = pings[0]?.city ? pings[0].city.toUpperCase().slice(0, 7) : 'EDGE';
+  const latestCity = pings[0]?.city ? pings[0].city.toUpperCase().slice(0, 12) : 'EDGE';
   const titleLabel = screen === 'tech' ? 'NEURAL TECH MATRIX' : screen === 'radar' ? 'GLOBAL VISITOR RADAR' : 'LIVING COMMAND DECK';
   const tickerText = `● ${escXml(config.displayName.toUpperCase())} (@${escXml(config.githubUsername)})  ·  ${telemetry.publicRepoCount} PUBLIC REPOS  ·  HERO LV.${evo.heroLevel} ${evo.heroMeta.rank}  ·  BOSS LV.${evo.bossLevel} ${evo.bossMeta.rank}  ·  ${telemetry.privateMetricsEnabled ? 'PUBLIC+PRIVATE AGGREGATE SYNC' : 'PUBLIC SYNC'}  ●`;
 
@@ -178,8 +180,8 @@ export function renderHudForeground(
       </polygon>
       <circle cx="27" cy="24" r="2.2" fill="${t.primary}"/>
       <text x="48" y="28" font-size="11.2" font-weight="700" fill="${t.text}">${titleLabel} <tspan fill="${t.muted}">//</tspan> @${escXml(config.githubUsername)} <tspan fill="${t.muted}">//</tspan> <tspan fill="${evo.enraged ? '#EF4444' : t.emerald}">${evo.enraged ? 'CI_ALERT' : 'CI_GREEN'}</tspan></text>
-      <rect x="614" y="12" width="114" height="24" rx="12" fill="${t.primary}" fill-opacity="${t.isLight ? '0.12' : '0.16'}" stroke="${t.primary}" stroke-width="1.2"/>
-      <text x="671" y="28" text-anchor="middle" font-size="9.0" font-weight="700" fill="${t.primary}">PING: ${escXml(latestCity)}</text>
+      <rect x="592" y="12" width="136" height="24" rx="12" fill="${t.primary}" fill-opacity="${t.isLight ? '0.12' : '0.16'}" stroke="${t.primary}" stroke-width="1.2"/>
+      <text x="660" y="28" text-anchor="middle" font-size="9.0" font-weight="700" fill="${t.primary}">PING: ${escXml(latestCity)}</text>
       <rect x="738" y="12" width="126" height="24" rx="12" fill="${t.secondary}" fill-opacity="${t.isLight ? '0.12' : '0.20'}" stroke="${t.secondary}" stroke-width="1.2"/>
       <text x="801" y="28" text-anchor="middle" font-size="9.0" font-weight="700" fill="${t.isLight ? t.secondary : '#E9D5FF'}">HERO LV.${evo.heroLevel} S${evo.heroStage}</text>
     </g>
@@ -208,7 +210,8 @@ export function renderButtonSvg(
   isLight: boolean,
   sublabel?: string
 ): string {
-  const w = Math.max(132, Math.round(label.length * 8.1 + 32));
+  const showDot = active && !sublabel && !isLight;
+  const w = Math.max(138, Math.round(label.length * 8.1 + (showDot ? 44 : 32)));
   const h = sublabel ? 42 : 30;
   // Sublabel buttons are the RPG combat controls on 04 HERO vs BOSS — give them a crisp tinted card look
   const isRpg = Boolean(sublabel);
@@ -217,26 +220,99 @@ export function renderButtonSvg(
       ? accentColor
       : '#0B1222'
     : active
-      ? accentColor
+      ? isLight
+        ? accentColor
+        : '#091326'
       : isLight
         ? '#F1F5F9'
-        : '#0F172A';
-  const border = isRpg ? accentColor : active ? accentColor : isLight ? '#93C5FD' : '#334155';
+        : '#0B1222';
+  const border = isRpg ? accentColor : active ? accentColor : isLight ? '#93C5FD' : '#26354F';
   const fg = isRpg
     ? '#FFFFFF'
     : active
       ? isLight
         ? '#FFFFFF'
-        : '#050814'
+        : '#F1F5F9'
       : isLight
         ? '#0F172A'
-        : '#E6EDF3';
-  const subFg = isRpg ? (isLight ? '#F8FAFC' : accentColor) : active ? (isLight ? '#E0F2FE' : '#0F172A') : isLight ? '#475569' : '#94A3B8';
+        : '#CBD5E1';
+  const subFg = isRpg ? (isLight ? '#F8FAFC' : accentColor) : active ? (isLight ? '#E0F2FE' : accentColor) : isLight ? '#475569' : '#94A3B8';
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${escXml(label)}">
-  <rect x="0.75" y="0.75" width="${w - 1.5}" height="${h - 1.5}" rx="5" fill="${bg}" stroke="${border}" stroke-width="${isRpg ? '1.6' : '1.25'}"/>
-  ${isRpg && !isLight ? `<rect x="1.5" y="1.5" width="${w - 3}" height="${h - 3}" rx="4" fill="${accentColor}" fill-opacity="0.22"/>` : ''}
-  <text x="${w / 2}" y="${sublabel ? 18 : 19}" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700" fill="${fg}" letter-spacing="0.4">${escXml(label)}</text>
+  <rect x="0.75" y="0.75" width="${w - 1.5}" height="${h - 1.5}" rx="6" fill="${bg}" stroke="${border}" stroke-width="${isRpg || (active && !isLight) ? '1.5' : '1.2'}"/>
+  ${(isRpg || active) && !isLight ? `<rect x="1.5" y="1.5" width="${w - 3}" height="${h - 3}" rx="5" fill="${accentColor}" fill-opacity="${isRpg ? '0.22' : '0.16'}"/>` : ''}
+  ${showDot ? `<circle cx="14" cy="15" r="2.6" fill="${accentColor}"/>` : ''}
+  <text x="${showDot ? w / 2 + 5 : w / 2}" y="${sublabel ? 18 : 19}" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.2" font-weight="700" fill="${fg}" letter-spacing="0.4">${escXml(label)}</text>
   ${sublabel ? `<text x="${w / 2}" y="32" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="8.6" font-weight="600" fill="${subFg}">${escXml(sublabel)}</text>` : ''}
+</svg>`;
+}
+
+export function renderDrawerBarSvg(
+  t: ThemePalette,
+  uid: string,
+  id: 'tech' | 'radar' | 'boss',
+  telemetry: GitHubTelemetry,
+  state: WorldState,
+  evo: EvolutionSnapshot,
+  pings: VisitorPing[]
+): string {
+  const isLight = t.isLight;
+  const barAccent = id === 'boss' ? (evo.enraged ? '#EF4444' : '#F97316') : id === 'radar' ? t.secondary : t.primary;
+  const badgeNum = id === 'tech' ? '02' : id === 'radar' ? '03' : '04';
+  const title = id === 'tech' ? 'NEURAL TECH MATRIX' : id === 'radar' ? 'GLOBAL VISITOR RADAR' : 'HERO vs BOSS ARENA';
+
+  let centerText = '';
+  let statusPill: string | null = null;
+  if (id === 'tech') {
+    const merged = new Set<string>([
+      ...Object.keys(telemetry.detectedTechs ?? {}),
+      ...Object.keys(telemetry.languageBytes ?? {}),
+    ]);
+    const topItems = [
+      ...Object.entries(telemetry.detectedTechs ?? {}).sort((a, b) => b[1] - a[1]).map(([k]) => k),
+      ...Object.entries(telemetry.languageBytes ?? {}).sort((a, b) => b[1] - a[1]).map(([k]) => k),
+    ]
+      .filter((v, i, arr) => arr.indexOf(v) === i)
+      .slice(0, 3);
+    centerText = `${merged.size} DETECTED TECHS · ${topItems.length > 0 ? topItems.join(' / ') : 'SCANNING'}`;
+  } else if (id === 'radar') {
+    const latestCity = pings[0]?.city ? pings[0].city.toUpperCase().slice(0, 14) : 'EDGE';
+    centerText = `${state.visitorCount.toLocaleString()} EDGE HITS · LAST PING: ${latestCity}`;
+  } else {
+    centerText = `LV.${evo.heroLevel} ${evo.heroMeta.name}  VS  LV.${evo.bossLevel} ${evo.bossMeta.name}`;
+    statusPill = evo.enraged ? 'ENRAGED' : 'LIVE';
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 48" width="100%" role="img" aria-label="${escXml(title)}">
+  <defs>
+    <pattern id="barGrid-${uid}-${id}" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="${t.grid}" stroke-width="0.6"/>
+    </pattern>
+  </defs>
+  <rect x="0.75" y="0.75" width="878.5" height="46.5" rx="7" fill="${isLight ? '#FFFFFF' : '#081020'}" stroke="${barAccent}" stroke-opacity="${isLight ? '0.65' : '0.48'}" stroke-width="1.2"/>
+  <rect x="1.5" y="1.5" width="877" height="45" rx="6" fill="url(#barGrid-${uid}-${id})" opacity="${isLight ? '0.7' : '0.45'}"/>
+  <rect x="1.5" y="8" width="4" height="32" rx="2" fill="${barAccent}"/>
+  <g stroke="${barAccent}" stroke-width="1.6" fill="none" opacity="0.85">
+    <path d="M870,2 L878,2 L878,10"/>
+    <path d="M878,38 L878,46 L870,46"/>
+  </g>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+    <rect x="16" y="12" width="32" height="24" rx="4" fill="${barAccent}" fill-opacity="${isLight ? '0.14' : '0.18'}" stroke="${barAccent}" stroke-width="1"/>
+    <text x="32" y="28" text-anchor="middle" font-size="11" font-weight="800" fill="${barAccent}">${badgeNum}</text>
+    <text x="58" y="28" font-size="11.5" font-weight="800" fill="${t.text}" letter-spacing="0.5">${escXml(title)}</text>
+    <line x1="252" y1="12" x2="252" y2="36" stroke="${t.panelBorder}" stroke-width="1"/>
+    <text x="266" y="28" font-size="9.5" font-weight="700" fill="${t.muted}">${escXml(centerText)}</text>
+    ${
+      statusPill
+        ? `<rect x="646" y="14" width="66" height="20" rx="10" fill="${evo.enraged ? '#EF4444' : t.emerald}" fill-opacity="${isLight ? '0.15' : '0.20'}" stroke="${evo.enraged ? '#EF4444' : t.emerald}" stroke-width="1"/>
+           <text x="679" y="27.5" text-anchor="middle" font-size="8.4" font-weight="800" fill="${evo.enraged ? '#EF4444' : t.emerald}">${statusPill}</text>`
+        : ''
+    }
+    <rect x="722" y="11" width="144" height="26" rx="5" fill="${barAccent}" fill-opacity="${isLight ? '0.12' : '0.16'}" stroke="${barAccent}" stroke-width="1"/>
+    <circle cx="736" cy="24" r="3" fill="${barAccent}">
+      <animate attributeName="opacity" values="1;0.25;1" dur="1.8s" repeatCount="indefinite"/>
+    </circle>
+    <text x="802" y="27.5" text-anchor="middle" font-size="8.8" font-weight="800" fill="${isLight ? barAccent : '#F1F5F9'}" letter-spacing="0.3">CLICK TO EXPAND &#x25BE;</text>
+  </g>
 </svg>`;
 }

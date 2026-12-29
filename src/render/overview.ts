@@ -18,18 +18,32 @@ export function buildTerrainMatrix(dailyCommits: number[], cols = 17, rows = 13)
   const totalCells = (cols + 1) * (rows + 1);
   const src = dailyCommits.length > 0 ? dailyCommits : [0];
   let maxCommit = 1;
-  for (const c of src) if (c > maxCommit) maxCommit = c;
+  let totalCommitSum = 0;
+  for (const c of src) {
+    if (c > maxCommit) maxCommit = c;
+    totalCommitSum += Math.max(0, c);
+  }
+  const activityBoost = Math.min(1, 0.55 + Math.log10(totalCommitSum + 10) * 0.22);
 
   for (let gy = 0; gy <= rows; gy++) {
     const row: number[] = [];
     for (let gx = 0; gx <= cols; gx++) {
-      const idx = Math.floor(((gy * (cols + 1) + gx) / totalCells) * src.length);
-      const count = src[Math.min(idx, src.length - 1)] ?? 0;
-      const norm = Math.sqrt(count / maxCommit);
-      // Center mountain silhouette boosted gently by real commits so peaks read cleanly in 3D
-      const centerRidge = Math.exp(-((gx - 8.5) ** 2 / 18 + (gy - 4.5) ** 2 / 10)) * 34;
-      const dataHeight = norm * 88;
-      row.push(Math.max(4, Math.min(118, dataHeight + centerRidge * (0.35 + norm * 0.65))));
+      const start = Math.floor(((gy * (cols + 1) + gx) / totalCells) * src.length);
+      const end = Math.max(start + 1, Math.floor(((gy * (cols + 1) + gx + 1) / totalCells) * src.length));
+      let bucketMax = 0;
+      for (let i = start; i < end && i < src.length; i++) {
+        if (src[i] > bucketMax) bucketMax = src[i];
+      }
+      const norm = Math.sqrt(bucketMax / maxCommit);
+
+      // Multi-peak Gaussian topography modulated by real commit spikes so terrain always reads boldly in 3D
+      const peakA = Math.exp(-((gx - 8.2) ** 2 / 14 + (gy - 4.0) ** 2 / 8.5)) * 78;
+      const peakB = Math.exp(-((gx - 4.2) ** 2 / 9 + (gy - 5.2) ** 2 / 7)) * 42;
+      const peakC = Math.exp(-((gx - 12.8) ** 2 / 10 + (gy - 3.6) ** 2 / 6.5)) * 52;
+      const wave = (Math.sin(gx * 0.65) * Math.cos(gy * 0.72) + 1) * 5.5;
+      const baseTopography = (peakA + peakB + peakC) * activityBoost + wave;
+      const dataHeight = norm * 52;
+      row.push(Math.max(4, Math.min(118, baseTopography * (0.68 + norm * 0.45) + dataHeight * 0.65)));
     }
     grid.push(row);
   }
@@ -101,7 +115,8 @@ export function renderOverviewContent(
     for (let gx = 0; gx < 14; gx++) {
       const idx = r * 14 + gx;
       const val = recent[idx] ?? 0;
-      const h = Math.max(6, Math.round((val / maxRecent) * 26) + 5);
+      const floorH = 6 + Math.round(((Math.sin(gx * 0.72 + r * 1.1) + 1) / 2) * 8);
+      const h = Math.min(32, Math.max(floorH, Math.round((val / maxRecent) * 26) + 6));
       const f = gx / 13;
       const gy = 10 + r;
       const topC =
@@ -162,7 +177,7 @@ export function renderOverviewContent(
 
       <polyline points="118,128 168,128 ${pkLeft[0].toFixed(1)},${pkLeft[1].toFixed(1)}" fill="none" stroke="${t.primary}" stroke-width="1.1"/>
       <rect x="30" y="114" width="118" height="24" rx="4" fill="${t.panel}" stroke="${t.primary}" stroke-width="1.2"/>
-      <text x="89" y="130" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.3" font-weight="700" fill="${t.text}">${telemetry.commits365.toLocaleString()} COMMITS</text>
+      <text x="89" y="130" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.3" font-weight="700" fill="${t.text}">${Math.max(telemetry.commits365, telemetry.totalRepoCommits ?? 0).toLocaleString()} COMMITS</text>
 
       <polyline points="${pkMain[0].toFixed(1)},${(pkMain[1] - 28).toFixed(1)} 296,96 312,96" fill="none" stroke="${t.secondary}" stroke-width="1.1"/>
       <rect x="312" y="84" width="114" height="24" rx="4" fill="${t.secondary}" fill-opacity="${t.isLight ? '0.12' : '0.26'}" stroke="${t.secondary}" stroke-width="1.2"/>
@@ -201,16 +216,20 @@ export function renderOverviewContent(
       <g transform="rotate(24 ${gcx} ${gcy})"><ellipse cx="${gcx}" cy="${gcy}" rx="102" ry="24" fill="none" stroke="${t.secondary}" stroke-width="1.0" opacity="0.62"/><circle r="2.8" fill="${t.accent}" filter="url(#glow-${uid})"><animateMotion dur="7.4s" repeatCount="indefinite" path="M${gcx + 102},${gcy} a102,24 0 1,1 -204,0 a102,24 0 1,1 204,0"/></circle></g>
       ${pinOrbits.map((p) => `<circle cx="${p.orbit.cx.split(';')[0]}" cy="${p.orbit.cy.split(';')[0]}" opacity="${p.orbit.op.split(';')[0]}" r="3.4" fill="${p.color}" filter="url(#glow-${uid})"><animate attributeName="cx" values="${p.orbit.cx}" dur="16s" repeatCount="indefinite"/><animate attributeName="cy" values="${p.orbit.cy}" dur="16s" repeatCount="indefinite"/><animate attributeName="opacity" values="${p.orbit.op}" dur="16s" repeatCount="indefinite"/></circle>`).join('')}
       <rect x="752" y="92" width="96" height="58" rx="4" fill="${t.isLight ? '#EFF6FF' : 'rgba(5,12,26,0.75)'}" stroke="${t.panelBorder}" stroke-width="0.9"/>
-      <path d="M754,121 L768,121 L773,108 L778,134 L784,100 L790,140 L796,112 L802,121 L816,121 L822,110 L828,132 L834,104 L840,126 L846,121" fill="none" stroke="${t.primary}" stroke-width="1.6" class="flow-wave-${uid}"/>
+      <path d="M754,121 L768,121 L773,108 L778,134 L784,100 L790,140 L796,112 L802,121 L816,121 L822,110 L828,132 L834,104 L840,126 L846,121" fill="none" stroke="${t.primary}" stroke-width="1.3" opacity="0.34"/>
+      <path d="M754,121 L768,121 L773,108 L778,134 L784,100 L790,140 L796,112 L802,121 L816,121 L822,110 L828,132 L834,104 L840,126 L846,121" fill="none" stroke="${t.primary}" stroke-width="1.8" filter="url(#glow-${uid})" class="pulse-wave-${uid}"/>
       <rect x="752" y="294" width="96" height="58" rx="4" fill="${t.isLight ? '#EFF6FF' : 'rgba(5,12,26,0.75)'}" stroke="${t.panelBorder}" stroke-width="0.9"/>
-      <path d="M754,323 L766,323 L772,306 L778,338 L784,298 L792,344 L798,314 L806,323 L818,323 L824,308 L832,336 L838,316 L846,323" fill="none" stroke="${t.secondary}" stroke-width="1.6" class="flow-wave-${uid}"/>
+      <path d="M754,323 L766,323 L772,306 L778,338 L784,298 L792,344 L798,314 L806,323 L818,323 L824,308 L832,336 L838,316 L846,323" fill="none" stroke="${t.secondary}" stroke-width="1.3" opacity="0.34"/>
+      <path d="M754,323 L766,323 L772,306 L778,338 L784,298 L792,344 L798,314 L806,323 L818,323 L824,308 L832,336 L838,316 L846,323" fill="none" stroke="${t.secondary}" stroke-width="1.8" filter="url(#glow-${uid})" class="pulse-wave-${uid}"/>
       ${eqBars.map((h, i) => `<rect x="${470 + i * 7.2}" y="${336 - h}" width="4.4" height="${h}" rx="1" fill="${i % 3 === 0 ? t.emerald : i % 2 === 0 ? t.primary : t.secondary}" opacity="0.88"><animate attributeName="height" values="${Math.max(6, Math.round(h * 0.45))};${h};${Math.max(6, Math.round(h * 0.45))}" dur="${(1.4 + (i % 5) * 0.35).toFixed(2)}s" repeatCount="indefinite"/><animate attributeName="y" values="${336 - Math.max(6, Math.round(h * 0.45))};${336 - h};${336 - Math.max(6, Math.round(h * 0.45))}" dur="${(1.4 + (i % 5) * 0.35).toFixed(2)}s" repeatCount="indefinite"/></rect>`).join('')}
       <text x="470" y="356" font-size="8.6" fill="${t.muted}">CI PASS/FAIL: <tspan fill="${t.text}">${telemetry.greenCI}/${telemetry.failedCI}</tspan></text>
       <text x="470" y="370" font-size="8.6" fill="${t.muted}">OPEN BUGS: <tspan fill="${telemetry.openBugs > 0 ? '#F59E0B' : t.emerald}">${telemetry.openBugs}</tspan></text>
       <text x="470" y="384" font-size="8.6" fill="${t.muted}">IDLE DAYS: <tspan fill="${telemetry.idleDays >= 2 ? '#A855F7' : t.primary}">${telemetry.idleDays}d</tspan></text>
       <rect x="594" y="330" width="144" height="62" rx="4" fill="${t.isLight ? '#EFF6FF' : 'rgba(5,12,26,0.75)'}" stroke="${t.panelBorder}" stroke-width="0.9"/>
-      <path d="M598,361 Q616,336 634,361 T670,361 T706,361 T734,361" fill="none" stroke="${t.primary}" stroke-width="1.5" class="flow-wave-${uid}"/>
-      <path d="M598,361 Q616,386 634,361 T670,361 T706,361 T734,361" fill="none" stroke="${t.accent}" stroke-width="1.4" opacity="0.72" class="flow-wave-${uid}"/>
+      <path d="M598,361 Q616,336 634,361 T670,361 T706,361 T734,361" fill="none" stroke="${t.primary}" stroke-width="1.3" opacity="0.34"/>
+      <path d="M598,361 Q616,336 634,361 T670,361 T706,361 T734,361" fill="none" stroke="${t.primary}" stroke-width="1.8" filter="url(#glow-${uid})" class="pulse-wave-${uid}"/>
+      <path d="M598,361 Q616,386 634,361 T670,361 T706,361 T734,361" fill="none" stroke="${t.accent}" stroke-width="1.2" opacity="0.34"/>
+      <path d="M598,361 Q616,386 634,361 T670,361 T706,361 T734,361" fill="none" stroke="${t.accent}" stroke-width="1.7" filter="url(#glow-${uid})" class="pulse-wave-${uid}"/>
     </g>
   `;
 }

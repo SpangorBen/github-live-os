@@ -5,7 +5,7 @@ import { buildFallbackTelemetry, fetchGitHubTelemetry } from './github';
 import { renderBossContent } from './render/boss';
 import { renderOverviewContent } from './render/overview';
 import { renderRadarContent } from './render/radar';
-import { renderButtonSvg, renderDefs, renderHudBackdrop, renderHudForeground } from './render/shared';
+import { renderButtonSvg, renderDefs, renderDrawerBarSvg, renderHudBackdrop, renderHudForeground } from './render/shared';
 import { renderTechMatrixContent } from './render/tech-matrix';
 import { resolveTheme } from './render/themes';
 import { parseSlotNumber, resolveSlot } from './slots';
@@ -76,7 +76,7 @@ async function ensureTelemetry(
   username: string,
   includePrivate: boolean
 ): Promise<GitHubTelemetry> {
-  if (existing && existing.detectedTechs && Date.now() - existing.fetchedAt < TELEMETRY_TTL_MS) {
+  if (existing && existing.detectedTechs && existing.totalRepoCommits !== undefined && Date.now() - existing.fetchedAt < TELEMETRY_TTL_MS) {
     return existing;
   }
   try {
@@ -108,6 +108,16 @@ function parseLensOverride(raw: string | null): TechLensId | null {
   return null;
 }
 
+function parseSkinOverride(raw: string | null): SkinId | null {
+  if (raw === 'cyberpunk' || raw === 'swiss' || raw === 'crt' || raw === 'chrome') return raw;
+  return null;
+}
+
+function parseBarId(raw: string | null): 'tech' | 'radar' | 'boss' | null {
+  if (raw === 'tech' || raw === 'radar' || raw === 'boss') return raw;
+  return null;
+}
+
 function escHtml(s: string): string {
   return String(s)
     .replaceAll('&', '&amp;')
@@ -130,54 +140,50 @@ function buildReadmeSnippet(origin: string, username: string, linkedinUrl: strin
 
 <br/>
 
-<a href="${safeOrigin}"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=launch&mode=light" /><img src="${safeOrigin}/btn.svg?id=launch&mode=dark" alt="Launch Live OS" /></picture></a>
-<a href="${safeOrigin}/act?cmd=spectrum"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=spectrum&mode=light" /><img src="${safeOrigin}/btn.svg?id=spectrum&mode=dark" alt="Shift Spectrum" /></picture></a>
-<a href="${safeOrigin}/act?cmd=ping"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=ping&mode=light" /><img src="${safeOrigin}/btn.svg?id=ping&mode=dark" alt="Ping Radar" /></picture></a>
+<a href="${safeOrigin}/#overview"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=launch&mode=light" /><img src="${safeOrigin}/btn.svg?id=launch&mode=dark" alt="Launch Zero-Refresh Live OS" /></picture></a>
 <a href="${linkedinUrl}"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=linkedin&mode=light" /><img src="${safeOrigin}/btn.svg?id=linkedin&mode=dark" alt="Connect" /></picture></a>
 
 </div>
 
 <details>
-<summary><strong>02 // TECH MATRIX — Live Repo-Driven Neural Constellation</strong></summary>
+<summary><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/bar.svg?id=tech&mode=light" /><img src="${safeOrigin}/bar.svg?id=tech&mode=dark" width="100%" alt="02 Neural Tech Matrix" /></picture></summary>
 <div align="center">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=tech&mode=light" />
     <img src="${safeOrigin}/viewport.svg?screen=tech&mode=dark" width="100%" alt="Dynamic Tech Matrix" />
   </picture>
   <br/>
-  <a href="${safeOrigin}/act?cmd=lens:all"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=lens:all&mode=light" /><img src="${safeOrigin}/btn.svg?id=lens:all&mode=dark" alt="All Systems" /></picture></a>
-  <a href="${safeOrigin}/act?cmd=lens:frontend"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=lens:frontend&mode=light" /><img src="${safeOrigin}/btn.svg?id=lens:frontend&mode=dark" alt="Frontend to Edge" /></picture></a>
-  <a href="${safeOrigin}/act?cmd=lens:java"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=lens:java&mode=light" /><img src="${safeOrigin}/btn.svg?id=lens:java&mode=dark" alt="Backend and API" /></picture></a>
-  <a href="${safeOrigin}/act?cmd=lens:cloud"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=lens:cloud&mode=light" /><img src="${safeOrigin}/btn.svg?id=lens:cloud&mode=dark" alt="Data and Infra" /></picture></a>
-  <a href="${safeOrigin}/#tech"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=launch&mode=light" /><img src="${safeOrigin}/btn.svg?id=launch&mode=dark" alt="Open Instant Matrix" /></picture></a>
+  <a href="${safeOrigin}/?lens=all#tech"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=lens:all&mode=light" /><img src="${safeOrigin}/btn.svg?id=lens:all&mode=dark" alt="All Systems" /></picture></a>
+  <a href="${safeOrigin}/?lens=frontend#tech"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=lens:frontend&mode=light" /><img src="${safeOrigin}/btn.svg?id=lens:frontend&mode=dark" alt="Frontend to Edge" /></picture></a>
+  <a href="${safeOrigin}/?lens=java#tech"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=lens:java&mode=light" /><img src="${safeOrigin}/btn.svg?id=lens:java&mode=dark" alt="Backend and API" /></picture></a>
+  <a href="${safeOrigin}/?lens=cloud#tech"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=lens:cloud&mode=light" /><img src="${safeOrigin}/btn.svg?id=lens:cloud&mode=dark" alt="Data and Infra" /></picture></a>
 </div>
 </details>
 
 <details>
-<summary><strong>03 // GLOBAL RADAR — Live Edge Visitor Globe</strong></summary>
+<summary><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/bar.svg?id=radar&mode=light" /><img src="${safeOrigin}/bar.svg?id=radar&mode=dark" width="100%" alt="03 Global Visitor Radar" /></picture></summary>
 <div align="center">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=radar&mode=light" />
     <img src="${safeOrigin}/viewport.svg?screen=radar&mode=dark" width="100%" alt="Global Visitor Radar" />
   </picture>
   <br/>
-  <a href="${safeOrigin}/act?cmd=ping"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=ping&mode=light" /><img src="${safeOrigin}/btn.svg?id=ping&mode=dark" alt="Ping My City" /></picture></a>
+  <a href="${safeOrigin}/?do=ping#radar"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=ping&mode=light" /><img src="${safeOrigin}/btn.svg?id=ping&mode=dark" alt="Ping My City" /></picture></a>
   <a href="${safeOrigin}/#radar"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=launch&mode=light" /><img src="${safeOrigin}/btn.svg?id=launch&mode=dark" alt="Open Live Radar" /></picture></a>
 </div>
 </details>
 
 <details>
-<summary><strong>04 // HERO vs BOSS — Auto-Evolving GitHub Co-op Arena</strong></summary>
+<summary><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/bar.svg?id=boss&mode=light" /><img src="${safeOrigin}/bar.svg?id=boss&mode=dark" width="100%" alt="04 Hero vs Boss Arena" /></picture></summary>
 <div align="center">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=boss&mode=light" />
     <img src="${safeOrigin}/viewport.svg?screen=boss&mode=dark" width="100%" alt="Hero vs Boss Arena" />
   </picture>
   <br/>
-  <a href="${safeOrigin}/act?cmd=assist"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=assist&mode=light" /><img src="${safeOrigin}/btn.svg?id=assist&mode=dark" alt="Assist Hero" /></picture></a>
-  <a href="${safeOrigin}/act?cmd=crit"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=crit&mode=light" /><img src="${safeOrigin}/btn.svg?id=crit&mode=dark" alt="Overclock Crit" /></picture></a>
-  <a href="${safeOrigin}/act?cmd=shield"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=shield&mode=light" /><img src="${safeOrigin}/btn.svg?id=shield&mode=dark" alt="Fortify Shield" /></picture></a>
-  <a href="${safeOrigin}/#boss"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=play-spa&mode=light" /><img src="${safeOrigin}/btn.svg?id=play-spa&mode=dark" alt="Zero-Refresh Arena" /></picture></a>
+  <a href="${safeOrigin}/?do=assist#boss"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=assist&mode=light" /><img src="${safeOrigin}/btn.svg?id=assist&mode=dark" alt="Assist Hero" /></picture></a>
+  <a href="${safeOrigin}/?do=crit#boss"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=crit&mode=light" /><img src="${safeOrigin}/btn.svg?id=crit&mode=dark" alt="Overclock Crit" /></picture></a>
+  <a href="${safeOrigin}/?do=shield#boss"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=shield&mode=light" /><img src="${safeOrigin}/btn.svg?id=shield&mode=dark" alt="Fortify Shield" /></picture></a>
 </div>
 </details>
 
@@ -233,6 +239,7 @@ function renderLandingHtml(origin: string, username: string, linkedinUrl: string
         <span id="statusPill" class="pill live">ZERO-REFRESH SPA</span>
       </div>
       <div class="top-actions">
+        <button id="skinBtn" type="button" class="btn">Skin: Cyberpunk</button>
         <button id="themeBtn" type="button" class="btn">Light Mode</button>
         <a class="btn" href="https://github.com/${encodeURIComponent(username)}" target="_blank" rel="noopener">GitHub Profile &rarr;</a>
       </div>
@@ -259,26 +266,37 @@ function renderLandingHtml(origin: string, username: string, linkedinUrl: string
       ];
       const LINKEDIN_URL = ${JSON.stringify(safeLinkedin)};
       const VALID = new Set(['overview', 'tech', 'radar', 'boss']);
+      const VALID_LENSES = new Set(['all', 'frontend', 'java', 'cloud']);
+      const SKINS = ['cyberpunk', 'swiss', 'crt', 'chrome'];
+      const SKIN_LABELS = { cyberpunk: 'Cyberpunk', swiss: 'Swiss', crt: 'CRT', chrome: 'Chrome' };
+      const VALID_ACTIONS = new Set(['overclock', 'ping', 'assist', 'crit', 'shield']);
+      const q = new URLSearchParams(location.search);
+      const initialLens = q.get('lens');
+      const initialSkin = q.get('skin');
+      const initialDo = q.get('do');
       const state = {
         screen: VALID.has(location.hash.slice(1)) ? location.hash.slice(1) : 'overview',
-        lens: 'all',
+        lens: initialLens && VALID_LENSES.has(initialLens) ? initialLens : 'all',
+        skin: initialSkin && SKINS.includes(initialSkin) ? initialSkin : 'cyberpunk',
         mode: window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
       };
 
       const vp = document.getElementById('viewport');
       const pill = document.getElementById('statusPill');
       const themeBtn = document.getElementById('themeBtn');
+      const skinBtn = document.getElementById('skinBtn');
 
       function applyBodyTheme() {
         document.body.classList.toggle('light', state.mode === 'light');
         themeBtn.textContent = state.mode === 'light' ? 'Dark Mode' : 'Light Mode';
+        skinBtn.textContent = 'Skin: ' + (SKIN_LABELS[state.skin] || 'Cyberpunk');
       }
 
       async function loadSvg() {
         const t0 = performance.now();
         vp.classList.add('busy');
         try {
-          const qs = new URLSearchParams({ mode: state.mode, screen: state.screen, lens: state.lens, t: String(Date.now()) });
+          const qs = new URLSearchParams({ mode: state.mode, screen: state.screen, lens: state.lens, skin: state.skin, t: String(Date.now()) });
           const res = await fetch('/viewport.svg?' + qs.toString(), { cache: 'no-store' });
           const svg = await res.text();
           vp.innerHTML = svg;
@@ -321,7 +339,7 @@ function renderLandingHtml(origin: string, username: string, linkedinUrl: string
         if (state.screen === 'overview') {
           actions.innerHTML =
             '<button type="button" class="btn" data-cmd="overclock">OVERCLOCK +10%</button>' +
-            '<button type="button" class="btn" data-cmd="spectrum">SHIFT SPECTRUM</button>' +
+            '<button type="button" class="btn" data-skin-cycle="1">CYCLE SKIN</button>' +
             '<button type="button" class="btn" data-cmd="ping">PING RADAR</button>' +
             '<a class="btn" href="' + LINKEDIN_URL + '" target="_blank" rel="noopener">CONNECT &rarr;</a>';
         } else if (state.screen === 'tech') {
@@ -337,7 +355,7 @@ function renderLandingHtml(origin: string, username: string, linkedinUrl: string
         } else if (state.screen === 'radar') {
           actions.innerHTML =
             '<button type="button" class="btn" data-cmd="ping">PING MY CITY</button>' +
-            '<button type="button" class="btn" data-cmd="spectrum">SHIFT SPECTRUM</button>' +
+            '<button type="button" class="btn" data-skin-cycle="1">CYCLE SKIN</button>' +
             '<a class="btn" href="' + LINKEDIN_URL + '" target="_blank" rel="noopener">CONNECT &rarr;</a>';
         } else {
           actions.innerHTML =
@@ -347,12 +365,23 @@ function renderLandingHtml(origin: string, username: string, linkedinUrl: string
         }
 
         actions.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('click', () => sendAction(b.dataset.cmd)));
+        actions.querySelectorAll('[data-skin-cycle]').forEach(b => b.addEventListener('click', () => {
+          state.skin = SKINS[(SKINS.indexOf(state.skin) + 1) % SKINS.length];
+          applyBodyTheme();
+          loadSvg();
+        }));
         actions.querySelectorAll('[data-lens]').forEach(b => b.addEventListener('click', () => {
           state.lens = b.dataset.lens;
           renderControls();
           loadSvg();
         }));
       }
+
+      skinBtn.addEventListener('click', () => {
+        state.skin = SKINS[(SKINS.indexOf(state.skin) + 1) % SKINS.length];
+        applyBodyTheme();
+        loadSvg();
+      });
 
       themeBtn.addEventListener('click', () => {
         state.mode = state.mode === 'light' ? 'dark' : 'light';
@@ -371,7 +400,12 @@ function renderLandingHtml(origin: string, username: string, linkedinUrl: string
 
       applyBodyTheme();
       renderControls();
-      loadSvg();
+      if (initialDo && VALID_ACTIONS.has(initialDo)) {
+        history.replaceState(null, '', '#' + state.screen);
+        sendAction(initialDo);
+      } else {
+        loadSvg();
+      }
     })();
   </script>
 </body>
@@ -396,6 +430,7 @@ export default {
           privateMetricsEnabled: telemetry.privateMetricsEnabled,
           publicRepoCount: telemetry.publicRepoCount,
           commits365: telemetry.commits365,
+          totalRepoCommits: telemetry.totalRepoCommits ?? 0,
           streakDays: telemetry.streakDays,
           idleDays: telemetry.idleDays,
           greenCI: telemetry.greenCI,
@@ -427,7 +462,8 @@ export default {
         const activeScreen = overrideScreen ?? snap.state.screen;
         const activeLens = overrideLens ?? snap.state.techLens;
         const evo = computeEvolution(telemetry, snap.state);
-        const t = resolveTheme(snap.state.skin, mode);
+        const activeSkin = parseSkinOverride(url.searchParams.get('skin')) ?? config.defaultSkin;
+        const t = resolveTheme(activeSkin, mode);
         const uid = `${t.id}-${activeScreen}`;
 
         const ua = request.headers.get('user-agent') ?? '';
@@ -459,11 +495,24 @@ ${!t.isLight ? `<rect width="880" height="460" fill="url(#scanlines-${uid})" poi
         return new Response(svg, { headers: SVG_HEADERS });
       }
 
+      if (url.pathname === '/bar.svg') {
+        const barId = parseBarId(url.searchParams.get('id')) ?? 'tech';
+        const mode = url.searchParams.get('mode') === 'light' ? 'light' : 'dark';
+        const snap = await stub.getSnapshot(config.defaultScreen, config.defaultSkin);
+        const telemetry = await ensureTelemetry(stub, snap.telemetry, env, config.githubUsername, config.includePrivateMetrics);
+        const evo = computeEvolution(telemetry, snap.state);
+        const activeSkin = parseSkinOverride(url.searchParams.get('skin')) ?? config.defaultSkin;
+        const t = resolveTheme(activeSkin, mode);
+        const svg = renderDrawerBarSvg(t, `${t.id}-bar`, barId, telemetry, snap.state, evo, snap.pings);
+        return new Response(svg, { headers: SVG_HEADERS });
+      }
+
       if (url.pathname === '/btn.svg') {
         const id = url.searchParams.get('id') ?? 'screen:overview';
         const mode = url.searchParams.get('mode') === 'light' ? 'light' : 'dark';
         const snap = await stub.getSnapshot(config.defaultScreen, config.defaultSkin);
-        const t = resolveTheme(snap.state.skin, mode);
+        const activeSkin = parseSkinOverride(url.searchParams.get('skin')) ?? config.defaultSkin;
+        const t = resolveTheme(activeSkin, mode);
 
         const map: Record<string, { label: string; active: boolean; color: string; sub?: string }> = {
           'screen:overview': { label: '01 OVERVIEW', active: snap.state.screen === 'overview', color: t.primary },
@@ -481,7 +530,7 @@ ${!t.isLight ? `<rect width="880" height="460" fill="url(#scanlines-${uid})" poi
           spectrum: { label: 'SHIFT SPECTRUM', active: false, color: t.primary },
           ping: { label: 'PING RADAR', active: false, color: t.accent },
           linkedin: { label: 'CONNECT ->', active: false, color: t.secondary },
-          launch: { label: 'LAUNCH LIVE OS ->', active: true, color: t.primary },
+          launch: { label: 'LAUNCH ZERO-REFRESH LIVE OS ->', active: true, color: t.primary },
           'play-spa': { label: 'ZERO-REFRESH ARENA ->', active: true, color: '#A855F7', sub: 'Instant App' },
         };
 

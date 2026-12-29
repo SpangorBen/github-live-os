@@ -4,12 +4,14 @@ export interface RawRepoNode {
   name: string;
   description: string | null;
   isPrivate: boolean;
+  isFork?: boolean;
   stargazerCount?: number;
   pushedAt?: string | null;
   primaryLanguage?: { name: string } | null;
   languages?: { edges?: Array<{ size: number; node?: { name: string } | null }> };
   repositoryTopics?: { nodes?: Array<{ topic?: { name: string } | null }> };
   rootTree?: { entries?: Array<{ name: string }> } | null;
+  defaultBranchRef?: { target?: { history?: { totalCount: number } } | null } | null;
   openBugIssues?: { totalCount: number };
   openIssues?: { totalCount: number };
 }
@@ -180,9 +182,14 @@ export function sanitizeGraphQLUser(
   let openBugs = 0;
   let latestPushMs = 0;
   let publicCountSeen = 0;
+  let totalRepoCommits = 0;
 
   for (const repo of data.repositories.nodes ?? []) {
     if (repo.isPrivate && !includePrivate) continue;
+
+    if (!repo.isFork) {
+      totalRepoCommits += Math.max(0, repo.defaultBranchRef?.target?.history?.totalCount ?? 0);
+    }
 
     if (!repo.isPrivate) {
       publicCountSeen++;
@@ -242,6 +249,7 @@ export function sanitizeGraphQLUser(
     username: data.login,
     publicRepoCount: data.publicRepos?.totalCount ?? publicCountSeen,
     commits365: publicCommits + restricted,
+    totalRepoCommits,
     totalContributions365: totalContrib,
     restrictedContributions: restricted,
     streakDays,
@@ -288,6 +296,7 @@ query($login: String!) {
         name
         description
         isPrivate
+        isFork
         stargazerCount
         pushedAt
         primaryLanguage { name }
@@ -300,6 +309,15 @@ query($login: String!) {
         rootTree: object(expression: "HEAD:") {
           ... on Tree {
             entries { name }
+          }
+        }
+        defaultBranchRef {
+          target {
+            ... on Commit {
+              history {
+                totalCount
+              }
+            }
           }
         }
         openBugIssues: issues(states: OPEN, labels: ["bug"]) { totalCount }
@@ -459,6 +477,7 @@ export async function fetchGitHubTelemetry(
       username,
       publicRepoCount: userJson.public_repos ?? reposJson.filter((r) => !r.private).length,
       commits365: Math.max(recentCommitSum, reposJson.length * 4),
+      totalRepoCommits: Math.max(recentCommitSum, reposJson.length * 4),
       totalContributions365: Math.max(recentCommitSum, reposJson.length * 4),
       restrictedContributions: 0,
       streakDays,
@@ -486,6 +505,7 @@ export function buildFallbackTelemetry(username: string): GitHubTelemetry {
     username,
     publicRepoCount: 0,
     commits365: 0,
+    totalRepoCommits: 0,
     totalContributions365: 0,
     restrictedContributions: 0,
     streakDays: 0,
