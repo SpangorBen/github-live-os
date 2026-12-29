@@ -133,7 +133,8 @@ export function renderHudForeground(
   state: WorldState,
   evo: EvolutionSnapshot,
   pings: VisitorPing[],
-  squads: SquadEntry[]
+  squads: SquadEntry[],
+  showcase = false
 ): string {
   if (screen === 'boss') {
     const top = squads.slice(0, 3);
@@ -158,7 +159,7 @@ export function renderHudForeground(
         <rect x="22" y="418" width="836" height="24" rx="4" fill="${t.isLight ? '#FEF2F2' : 'rgba(24,10,20,0.92)'}" stroke="${t.isLight ? '#FCA5A5' : '#7F1D1D'}" stroke-width="1"/>
         <text x="440" y="434" text-anchor="middle" font-size="9.5" fill="${t.text}">
           <tspan fill="${t.isLight ? '#B91C1C' : '#F87171'}" font-weight="700">AUTO-EVO FEED:</tspan>
-          <tspan> ${escXml(state.lastFeed.includes('click controls below') ? 'Hero evolves from commits/streaks/green CI · Boss evolves from bugs/failed CI/idle days' : state.lastFeed)}</tspan>
+          <tspan> ${escXml(showcase || state.lastFeed.includes('click controls below') ? 'Hero grows from commits, streaks & green CI · Boss grows from bugs, failed CI & idle days' : state.lastFeed)}</tspan>
         </text>
       </g>
     `;

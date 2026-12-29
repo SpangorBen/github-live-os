@@ -16,7 +16,8 @@ export function renderBossContent(
   uid: string,
   telemetry: GitHubTelemetry,
   state: WorldState,
-  evo: EvolutionSnapshot
+  evo: EvolutionSnapshot,
+  showcase = false
 ): string {
   const heroHpPct = Math.max(0, evo.heroHp / evo.heroMaxHp);
   const bossHpPct = Math.max(0, evo.bossHp / evo.bossMaxHp);
@@ -71,7 +72,8 @@ export function renderBossContent(
       <rect x="28" y="65" width="344" height="13" rx="3" fill="${t.isLight ? '#E0F2FE' : '#0C192C'}" stroke="#0EA5E9" stroke-width="0.8"/>
       <rect x="29" y="66" width="${Math.max(4, Math.round(heroHpPct * 342))}" height="11" rx="2" fill="url(#hpHero-${uid})"/>
       <text x="34" y="74.8" font-size="8.2" font-weight="700" fill="#FFFFFF">HP ${evo.heroHp.toLocaleString()} / ${evo.heroMaxHp.toLocaleString()}</text>
-      <text x="366" y="74.8" text-anchor="end" font-size="8.2" font-weight="700" fill="${t.isLight ? '#0369A1' : '#E0F2FE'}">SHD +${evo.heroShield}</text>
+      <rect x="308" y="66.5" width="62" height="10" rx="2" fill="${t.isLight ? 'rgba(255,255,255,0.92)' : 'rgba(5,12,24,0.84)'}"/>
+      <text x="366" y="74.3" text-anchor="end" font-size="8.0" font-weight="800" fill="${t.isLight ? '#0369A1' : '#7DD3FC'}">SHD +${evo.heroShield}</text>
 
       <rect x="28" y="84" width="344" height="8" rx="2" fill="${t.isLight ? '#ECFDF5' : '#0B1E1A'}" stroke="${t.emerald}" stroke-width="0.6"/>
       <rect x="29" y="85" width="${Math.max(4, Math.round(evo.heroStageProgress * 342))}" height="6" rx="1.5" fill="url(#xpGrad-${uid})"/>
@@ -114,9 +116,9 @@ export function renderBossContent(
     </g>
 
     <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
-      <rect x="344" y="230" width="192" height="42" rx="6" fill="${t.isLight ? 'rgba(255,255,255,0.92)' : 'rgba(9,14,28,0.86)'}" stroke="${state.lastCombatColor}" stroke-width="1.3"/>
-      <text x="440" y="249" text-anchor="middle" font-size="10.4" font-weight="800" fill="${t.isLight && state.lastCombatColor === '#00F0FF' ? '#0284C7' : state.lastCombatColor}">${escXml(state.lastCombatPopup)}</text>
-      <text x="440" y="263" text-anchor="middle" font-size="8.0" font-weight="600" fill="${t.muted}">PARTY BUFF: +${state.partyBuff}% CRIT</text>
+      <rect x="344" y="230" width="192" height="42" rx="6" fill="${t.isLight ? 'rgba(255,255,255,0.92)' : 'rgba(9,14,28,0.86)'}" stroke="${showcase ? (evo.heroStage === 3 ? '#FACC15' : '#00F0FF') : state.lastCombatColor}" stroke-width="1.3"/>
+      <text x="440" y="249" text-anchor="middle" font-size="10.4" font-weight="800" fill="${showcase ? (t.isLight ? '#0284C7' : evo.heroStage === 3 ? '#FACC15' : '#00F0FF') : t.isLight && state.lastCombatColor === '#00F0FF' ? '#0284C7' : state.lastCombatColor}">${escXml(showcase ? `${evo.heroMeta.rank} vs ${evo.bossMeta.rank}` : state.lastCombatPopup)}</text>
+      <text x="440" y="263" text-anchor="middle" font-size="8.0" font-weight="600" fill="${t.muted}">${escXml(showcase ? `CI ${telemetry.greenCI}✓/${telemetry.failedCI}✗ · BUGS ${telemetry.openBugs}` : `PARTY BUFF: +${state.partyBuff}% CRIT`)}</text>
     </g>
   `;
 }

@@ -163,87 +163,33 @@ function buildReadmeSnippet(origin: string, username: string, _linkedinUrl: stri
 <a href="#live-os-overview">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=overview&mode=light" />
-    <img src="${safeOrigin}/viewport.svg?screen=overview&mode=dark" width="100%" alt="${username} — GitHub Live OS Overview" />
+    <img src="${safeOrigin}/viewport.svg?screen=overview&mode=dark" width="100%" alt="${username} — Living Command Deck" />
   </picture>
 </a>
 
-</div>
-
-<details>
-<summary><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/bar.svg?id=tech&mode=light" /><img src="${safeOrigin}/bar.svg?id=tech&mode=dark" width="100%" alt="02 Neural Tech Matrix" /></picture></summary>
-<a id="live-os-tech"></a>
-<div align="center">
-  <a href="#live-os-tech">
-    <picture>
-      <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=tech&mode=light" />
-      <img src="${safeOrigin}/viewport.svg?screen=tech&mode=dark" width="100%" alt="Dynamic Tech Matrix" />
-    </picture>
-  </a>
-</div>
-<details>
-<summary><sub>&#x25B8; Filter: <strong>FRONTEND &rarr; EDGE</strong></sub></summary>
-<div align="center">
-  <a href="#live-os-tech">
-    <picture>
-      <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=tech&lens=frontend&mode=light" />
-      <img src="${safeOrigin}/viewport.svg?screen=tech&lens=frontend&mode=dark" width="100%" alt="Tech Matrix Frontend Lens" />
-    </picture>
-  </a>
-</div>
-</details>
-<details>
-<summary><sub>&#x25B8; Filter: <strong>BACKEND &amp; API</strong></sub></summary>
-<div align="center">
-  <a href="#live-os-tech">
-    <picture>
-      <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=tech&lens=java&mode=light" />
-      <img src="${safeOrigin}/viewport.svg?screen=tech&lens=java&mode=dark" width="100%" alt="Tech Matrix Backend Lens" />
-    </picture>
-  </a>
-</div>
-</details>
-<details>
-<summary><sub>&#x25B8; Filter: <strong>DATA &amp; INFRA</strong></sub></summary>
-<div align="center">
-  <a href="#live-os-tech">
-    <picture>
-      <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=tech&lens=cloud&mode=light" />
-      <img src="${safeOrigin}/viewport.svg?screen=tech&lens=cloud&mode=dark" width="100%" alt="Tech Matrix Data and Infra Lens" />
-    </picture>
-  </a>
-</div>
-</details>
-</details>
-
-<details>
-<summary><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/bar.svg?id=radar&mode=light" /><img src="${safeOrigin}/bar.svg?id=radar&mode=dark" width="100%" alt="03 Global Visitor Radar" /></picture></summary>
-<a id="live-os-radar"></a>
-<div align="center">
-  <a href="#live-os-radar">
-    <picture>
-      <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=radar&mode=light" />
-      <img src="${safeOrigin}/viewport.svg?screen=radar&mode=dark" width="100%" alt="Global Visitor Radar" />
-    </picture>
-  </a>
-</div>
-</details>
-
-<details>
-<summary><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/bar.svg?id=boss&mode=light" /><img src="${safeOrigin}/bar.svg?id=boss&mode=dark" width="100%" alt="04 Hero vs Boss Arena" /></picture></summary>
-<a id="live-os-boss"></a>
-<div align="center">
-  <a href="#live-os-boss">
-    <picture>
-      <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=boss&mode=light" />
-      <img src="${safeOrigin}/viewport.svg?screen=boss&mode=dark" width="100%" alt="Hero vs Boss Arena" />
-    </picture>
-  </a>
-</div>
-</details>
-
-<div align="center">
 <br/>
-<sub>Powered by <a href="https://github.com/SpangorBen/github-live-os"><strong>GitHub Live OS</strong></a> — 100% pure in-GitHub live SVGs, zero refresh, zero new tabs.</sub>
+
+<a id="live-os-tech"></a>
+<a href="#live-os-tech">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=tech&lens=all&mode=light" />
+    <img src="${safeOrigin}/viewport.svg?screen=tech&lens=all&mode=dark" width="100%" alt="${username} — Neural Tech Matrix" />
+  </picture>
+</a>
+
+<br/>
+
+<a id="live-os-boss"></a>
+<a href="#live-os-boss">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=boss&showcase=1&mode=light" />
+    <img src="${safeOrigin}/viewport.svg?screen=boss&showcase=1&mode=dark" width="100%" alt="${username} — Hero vs Boss Arena" />
+  </picture>
+</a>
+
+<br/>
+<sub>Powered by <a href="https://github.com/SpangorBen/github-live-os"><strong>GitHub Live OS</strong></a> &middot; <a href="${safeOrigin}">Interactive Boss Raid &amp; Filters &rarr;</a></sub>
+
 </div>`;
 }
 
@@ -305,7 +251,7 @@ function renderLandingHtml(origin: string, username: string, linkedinUrl: string
     <div id="actions" class="dock"></div>
 
     <details>
-      <summary>Self-Host README.md Snippet (Option 2 Zero-Refresh Drawers)</summary>
+      <summary>Self-Host README.md Snippet (Clean 3-Panel Live Showcase)</summary>
       <pre>${snippet}</pre>
     </details>
   </div>
@@ -528,7 +474,8 @@ export default {
           ctx
         );
         const activeScreen = overrideScreen ?? snap.state.screen;
-        const activeLens = overrideLens ?? snap.state.techLens;
+        const activeLens = overrideLens ?? 'all';
+        const showcase = url.searchParams.get('showcase') === '1';
         const evo = computeEvolution(telemetry, snap.state);
         const activeSkin = parseSkinOverride(url.searchParams.get('skin')) ?? config.defaultSkin;
         const t = resolveTheme(activeSkin, mode);
@@ -548,7 +495,7 @@ export default {
             : activeScreen === 'radar'
               ? renderRadarContent(t, uid, config, snap.state, snap.pings)
               : activeScreen === 'boss'
-                ? renderBossContent(t, uid, telemetry, snap.state, evo)
+                ? renderBossContent(t, uid, telemetry, snap.state, evo, showcase)
                 : renderOverviewContent(t, uid, config, telemetry, snap.state, evo, snap.pings);
 
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="880" height="460" viewBox="0 0 880 460" role="img" aria-label="${escHtml(config.displayName)} GitHub Live OS">
@@ -556,7 +503,7 @@ ${renderDefs(t, uid, evo, snap.state.charge)}
 <g clip-path="url(#vpClip-${uid})">
 ${renderHudBackdrop(t, uid, activeScreen)}
 ${content}
-${renderHudForeground(t, uid, activeScreen, config, telemetry, snap.state, evo, snap.pings, snap.squads)}
+${renderHudForeground(t, uid, activeScreen, config, telemetry, snap.state, evo, snap.pings, snap.squads, showcase)}
 ${!t.isLight ? `<rect width="880" height="460" fill="url(#scanlines-${uid})" pointer-events="none"/>` : ''}
 </g>
 </svg>`;

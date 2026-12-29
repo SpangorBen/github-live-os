@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeEvolution } from '../src/evolution';
 import { sanitizeGraphQLUser, type RawGraphQLUser } from '../src/github';
+import { renderBossContent } from '../src/render/boss';
 import { buildTerrainMatrix, renderOverviewContent } from '../src/render/overview';
 import { escXml, renderDrawerBarSvg } from '../src/render/shared';
 import { buildDynamicTechGraph, renderTechMatrixContent } from '../src/render/tech-matrix';
@@ -333,5 +334,27 @@ describe('totalRepoCommits, cyber drawer bars, and oscilloscope waves', () => {
     expect(svg).toContain('opacity="0.34"');
     expect(svg).toContain('pulse-wave-ov1');
     expect(svg).not.toContain('flow-wave-ov1');
+  });
+
+  it('renders boss showcase mode with SHD contrast pill and no orphaned ASSIST popup', () => {
+    const theme = resolveTheme('cyberpunk', 'dark');
+    const telemetry = makeTelemetry({
+      commits365: 420,
+      streakDays: 18,
+      greenCI: 14,
+      failedCI: 2,
+      openBugs: 0,
+    });
+    const state = makeState({
+      lastCombatPopup: '-1,140 ASSIST!',
+      lastCombatColor: '#00F0FF',
+    });
+    const evo = computeEvolution(telemetry, state);
+    const svg = renderBossContent(theme, 'b1', telemetry, state, evo, true);
+
+    expect(svg).toContain('rgba(5,12,24,0.84)');
+    expect(svg).toContain(`${evo.heroMeta.rank} vs ${evo.bossMeta.rank}`);
+    expect(svg).toContain('CI 14✓/2✗ · BUGS 0');
+    expect(svg).not.toContain('ASSIST!');
   });
 });

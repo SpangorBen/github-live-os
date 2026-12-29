@@ -73,7 +73,15 @@ export class ProfileWorldDO extends DurableObject<WorkerEnv> {
   async getSnapshot(defaultScreen: ScreenId, defaultSkin: SkinId): Promise<WorldSnapshot> {
     const state = this.getJson<WorldState>('state') ?? defaultState(defaultScreen, defaultSkin);
     const telemetry = this.getJson<GitHubTelemetry>('telemetry');
-    const pings = this.getJson<VisitorPing[]>('pings') ?? [];
+    const rawPings = this.getJson<VisitorPing[]>('pings') ?? [];
+    const seen = new Set<string>();
+    const pings: VisitorPing[] = [];
+    for (const p of rawPings) {
+      const key = `${p.city.toLowerCase()}|${p.country.toUpperCase()}`;
+      if (key === 'des moines|US' || seen.has(key)) continue;
+      seen.add(key);
+      pings.push(p);
+    }
     const squads = this.getJson<SquadEntry[]>('squads') ?? [];
     return { state, telemetry, pings, squads };
   }
@@ -114,16 +122,22 @@ export class ProfileWorldDO extends DurableObject<WorkerEnv> {
 
   async recordVisit(ping: VisitorPing, defaultScreen: ScreenId, defaultSkin: SkinId): Promise<void> {
     const state = this.getJson<WorldState>('state') ?? defaultState(defaultScreen, defaultSkin);
-    // Purge legacy GitHub Camo proxy city entries (e.g. Des Moines US data center)
-    const pings = (this.getJson<VisitorPing[]>('pings') ?? []).filter(
-      (p) => !(p.city.toLowerCase() === 'des moines' && p.country.toUpperCase() === 'US')
+    const pingKey = `${ping.city.toLowerCase()}|${ping.country.toUpperCase()}`;
+    const existing = this.getJson<VisitorPing[]>('pings') ?? [];
+    const sameCityLatest = existing.find(
+      (p) => `${p.city.toLowerCase()}|${p.country.toUpperCase()}` === pingKey
     );
-    const latest = pings[0];
 
-    // Dedupe rapid reloads from the same city within 15s to keep the radar lively and accurate
-    if (latest && latest.city === ping.city && latest.country === ping.country && ping.ts - latest.ts < 15_000) {
+    // Dedupe rapid reloads from the same city within 15s to keep visitor count & radar clean
+    if (sameCityLatest && ping.ts - sameCityLatest.ts < 15_000) {
       return;
     }
+
+    // Remove legacy GitHub Camo Des Moines entries and any prior row for this city
+    const pings = existing.filter((p) => {
+      const k = `${p.city.toLowerCase()}|${p.country.toUpperCase()}`;
+      return k !== 'des moines|US' && k !== pingKey;
+    });
 
     state.visitorCount += 1;
     pings.unshift(ping);
