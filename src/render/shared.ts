@@ -158,7 +158,7 @@ export function renderHudForeground(
         <rect x="22" y="418" width="836" height="24" rx="4" fill="${t.isLight ? '#FEF2F2' : 'rgba(24,10,20,0.92)'}" stroke="${t.isLight ? '#FCA5A5' : '#7F1D1D'}" stroke-width="1"/>
         <text x="440" y="434" text-anchor="middle" font-size="9.5" fill="${t.text}">
           <tspan fill="${t.isLight ? '#B91C1C' : '#F87171'}" font-weight="700">AUTO-EVO FEED:</tspan>
-          <tspan> ${escXml(state.lastFeed)}</tspan>
+          <tspan> ${escXml(state.lastFeed.includes('click controls below') ? 'Hero evolves from commits/streaks/green CI · Boss evolves from bugs/failed CI/idle days' : state.lastFeed)}</tspan>
         </text>
       </g>
     `;
@@ -283,7 +283,7 @@ export function renderDrawerBarSvg(
     statusPill = evo.enraged ? 'ENRAGED' : 'LIVE';
   }
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 48" width="100%" role="img" aria-label="${escXml(title)}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="880" height="48" viewBox="0 0 880 48" role="img" aria-label="${escXml(title)}">
   <defs>
     <pattern id="barGrid-${uid}-${id}" width="20" height="20" patternUnits="userSpaceOnUse">
       <path d="M 20 0 L 0 0 0 20" fill="none" stroke="${t.grid}" stroke-width="0.6"/>

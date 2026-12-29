@@ -22,7 +22,7 @@ import type {
 
 export { ProfileWorldDO };
 
-const TELEMETRY_TTL_MS = 5 * 60 * 1000;
+const TELEMETRY_TTL_MS = 15 * 60 * 1000;
 const SVG_HEADERS = {
   'Content-Type': 'image/svg+xml; charset=utf-8',
   'Cache-Control': 'no-cache, no-store, must-revalidate, max-age=0',
@@ -32,6 +32,7 @@ const SVG_HEADERS = {
 
 interface ProfileWorldRpcStub {
   getSnapshot(defaultScreen: ScreenId, defaultSkin: SkinId): Promise<WorldSnapshot>;
+  claimTelemetryRefresh(cooldownMs?: number): Promise<boolean>;
   saveTelemetry(telemetry: GitHubTelemetry): Promise<void>;
   incrementViews(defaultScreen: ScreenId, defaultSkin: SkinId): Promise<void>;
   recordVisit(ping: VisitorPing, defaultScreen: ScreenId, defaultSkin: SkinId): Promise<void>;
@@ -74,28 +75,55 @@ async function ensureTelemetry(
   existing: GitHubTelemetry | null,
   env: WorkerEnv,
   username: string,
-  includePrivate: boolean
+  includePrivate: boolean,
+  ctx: ExecutionContext
 ): Promise<GitHubTelemetry> {
-  if (existing && existing.detectedTechs && existing.totalRepoCommits !== undefined && Date.now() - existing.fetchedAt < TELEMETRY_TTL_MS) {
+  if (
+    existing &&
+    existing.detectedTechs &&
+    existing.totalRepoCommits !== undefined &&
+    Date.now() - existing.fetchedAt < TELEMETRY_TTL_MS
+  ) {
     return existing;
   }
-  try {
-    const fresh = await fetchGitHubTelemetry(username, env.GITHUB_TOKEN, includePrivate);
-    await stub.saveTelemetry(fresh);
-    console.log(
-      JSON.stringify({
-        event: 'telemetry_refresh',
-        source: fresh.dataSource,
-        privateMetrics: fresh.privateMetricsEnabled,
-        commits365: fresh.commits365,
-        publicRepos: fresh.publicRepoCount,
-      })
-    );
-    return fresh;
-  } catch (err) {
-    console.log(JSON.stringify({ event: 'telemetry_error', message: String(err) }));
-    return existing ?? buildFallbackTelemetry(username);
+
+  const runRefresh = async (): Promise<GitHubTelemetry> => {
+    try {
+      const fresh = await fetchGitHubTelemetry(username, env.GITHUB_TOKEN, includePrivate);
+      await stub.saveTelemetry(fresh);
+      console.log(
+        JSON.stringify({
+          event: 'telemetry_refresh',
+          source: fresh.dataSource,
+          privateMetrics: fresh.privateMetricsEnabled,
+          commits365: fresh.commits365,
+          totalRepoCommits: fresh.totalRepoCommits ?? 0,
+          publicRepos: fresh.publicRepoCount,
+        })
+      );
+      return fresh;
+    } catch (err) {
+      console.log(JSON.stringify({ event: 'telemetry_error', message: String(err) }));
+      return existing ?? buildFallbackTelemetry(username);
+    }
+  };
+
+  // Stale-While-Revalidate: return cached telemetry instantly so GitHub Camo never times out
+  if (existing) {
+    const claimed = await stub.claimTelemetryRefresh(60_000);
+    if (claimed) ctx.waitUntil(runRefresh());
+    return existing;
   }
+
+  // True cold start: race refresh against 2.5s cap while continuing in background
+  const refreshPromise = runRefresh();
+  ctx.waitUntil(refreshPromise);
+  return Promise.race([
+    refreshPromise,
+    new Promise<GitHubTelemetry>((resolve) =>
+      setTimeout(() => resolve(buildFallbackTelemetry(username)), 2500)
+    ),
+  ]);
 }
 
 function parseScreenOverride(raw: string | null): ScreenId | null {
@@ -127,69 +155,95 @@ function escHtml(s: string): string {
     .replaceAll("'", '&#39;');
 }
 
-function buildReadmeSnippet(origin: string, username: string, linkedinUrl: string): string {
+function buildReadmeSnippet(origin: string, username: string, _linkedinUrl: string): string {
   const safeOrigin = origin.replace(/\/$/, '');
   return `<div align="center">
 
-<a href="${safeOrigin}/#overview">
+<a id="live-os-overview"></a>
+<a href="#live-os-overview">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=overview&mode=light" />
     <img src="${safeOrigin}/viewport.svg?screen=overview&mode=dark" width="100%" alt="${username} — GitHub Live OS Overview" />
   </picture>
 </a>
 
-<br/>
-
-<a href="${safeOrigin}/#overview"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=launch&mode=light" /><img src="${safeOrigin}/btn.svg?id=launch&mode=dark" alt="Launch Zero-Refresh Live OS" /></picture></a>
-<a href="${linkedinUrl}"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=linkedin&mode=light" /><img src="${safeOrigin}/btn.svg?id=linkedin&mode=dark" alt="Connect" /></picture></a>
-
 </div>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/bar.svg?id=tech&mode=light" /><img src="${safeOrigin}/bar.svg?id=tech&mode=dark" width="100%" alt="02 Neural Tech Matrix" /></picture></summary>
+<a id="live-os-tech"></a>
 <div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=tech&mode=light" />
-    <img src="${safeOrigin}/viewport.svg?screen=tech&mode=dark" width="100%" alt="Dynamic Tech Matrix" />
-  </picture>
-  <br/>
-  <a href="${safeOrigin}/?lens=all#tech"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=lens:all&mode=light" /><img src="${safeOrigin}/btn.svg?id=lens:all&mode=dark" alt="All Systems" /></picture></a>
-  <a href="${safeOrigin}/?lens=frontend#tech"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=lens:frontend&mode=light" /><img src="${safeOrigin}/btn.svg?id=lens:frontend&mode=dark" alt="Frontend to Edge" /></picture></a>
-  <a href="${safeOrigin}/?lens=java#tech"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=lens:java&mode=light" /><img src="${safeOrigin}/btn.svg?id=lens:java&mode=dark" alt="Backend and API" /></picture></a>
-  <a href="${safeOrigin}/?lens=cloud#tech"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=lens:cloud&mode=light" /><img src="${safeOrigin}/btn.svg?id=lens:cloud&mode=dark" alt="Data and Infra" /></picture></a>
+  <a href="#live-os-tech">
+    <picture>
+      <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=tech&mode=light" />
+      <img src="${safeOrigin}/viewport.svg?screen=tech&mode=dark" width="100%" alt="Dynamic Tech Matrix" />
+    </picture>
+  </a>
 </div>
+<details>
+<summary><sub>&#x25B8; Filter: <strong>FRONTEND &rarr; EDGE</strong></sub></summary>
+<div align="center">
+  <a href="#live-os-tech">
+    <picture>
+      <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=tech&lens=frontend&mode=light" />
+      <img src="${safeOrigin}/viewport.svg?screen=tech&lens=frontend&mode=dark" width="100%" alt="Tech Matrix Frontend Lens" />
+    </picture>
+  </a>
+</div>
+</details>
+<details>
+<summary><sub>&#x25B8; Filter: <strong>BACKEND &amp; API</strong></sub></summary>
+<div align="center">
+  <a href="#live-os-tech">
+    <picture>
+      <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=tech&lens=java&mode=light" />
+      <img src="${safeOrigin}/viewport.svg?screen=tech&lens=java&mode=dark" width="100%" alt="Tech Matrix Backend Lens" />
+    </picture>
+  </a>
+</div>
+</details>
+<details>
+<summary><sub>&#x25B8; Filter: <strong>DATA &amp; INFRA</strong></sub></summary>
+<div align="center">
+  <a href="#live-os-tech">
+    <picture>
+      <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=tech&lens=cloud&mode=light" />
+      <img src="${safeOrigin}/viewport.svg?screen=tech&lens=cloud&mode=dark" width="100%" alt="Tech Matrix Data and Infra Lens" />
+    </picture>
+  </a>
+</div>
+</details>
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/bar.svg?id=radar&mode=light" /><img src="${safeOrigin}/bar.svg?id=radar&mode=dark" width="100%" alt="03 Global Visitor Radar" /></picture></summary>
+<a id="live-os-radar"></a>
 <div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=radar&mode=light" />
-    <img src="${safeOrigin}/viewport.svg?screen=radar&mode=dark" width="100%" alt="Global Visitor Radar" />
-  </picture>
-  <br/>
-  <a href="${safeOrigin}/?do=ping#radar"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=ping&mode=light" /><img src="${safeOrigin}/btn.svg?id=ping&mode=dark" alt="Ping My City" /></picture></a>
-  <a href="${safeOrigin}/#radar"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=launch&mode=light" /><img src="${safeOrigin}/btn.svg?id=launch&mode=dark" alt="Open Live Radar" /></picture></a>
+  <a href="#live-os-radar">
+    <picture>
+      <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=radar&mode=light" />
+      <img src="${safeOrigin}/viewport.svg?screen=radar&mode=dark" width="100%" alt="Global Visitor Radar" />
+    </picture>
+  </a>
 </div>
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/bar.svg?id=boss&mode=light" /><img src="${safeOrigin}/bar.svg?id=boss&mode=dark" width="100%" alt="04 Hero vs Boss Arena" /></picture></summary>
+<a id="live-os-boss"></a>
 <div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=boss&mode=light" />
-    <img src="${safeOrigin}/viewport.svg?screen=boss&mode=dark" width="100%" alt="Hero vs Boss Arena" />
-  </picture>
-  <br/>
-  <a href="${safeOrigin}/?do=assist#boss"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=assist&mode=light" /><img src="${safeOrigin}/btn.svg?id=assist&mode=dark" alt="Assist Hero" /></picture></a>
-  <a href="${safeOrigin}/?do=crit#boss"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=crit&mode=light" /><img src="${safeOrigin}/btn.svg?id=crit&mode=dark" alt="Overclock Crit" /></picture></a>
-  <a href="${safeOrigin}/?do=shield#boss"><picture><source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/btn.svg?id=shield&mode=light" /><img src="${safeOrigin}/btn.svg?id=shield&mode=dark" alt="Fortify Shield" /></picture></a>
+  <a href="#live-os-boss">
+    <picture>
+      <source media="(prefers-color-scheme: light)" srcset="${safeOrigin}/viewport.svg?screen=boss&mode=light" />
+      <img src="${safeOrigin}/viewport.svg?screen=boss&mode=dark" width="100%" alt="Hero vs Boss Arena" />
+    </picture>
+  </a>
 </div>
 </details>
 
 <div align="center">
 <br/>
-<sub>Powered by <a href="https://github.com/SpangorBen/github-live-os"><strong>GitHub Live OS</strong></a> — Fork &amp; deploy your own on Cloudflare Workers in 2 minutes.</sub>
+<sub>Powered by <a href="https://github.com/SpangorBen/github-live-os"><strong>GitHub Live OS</strong></a> — 100% pure in-GitHub live SVGs, zero refresh, zero new tabs.</sub>
 </div>`;
 }
 
@@ -421,7 +475,14 @@ export default {
     try {
       if (url.pathname === '/health') {
         const snap = await stub.getSnapshot(config.defaultScreen, config.defaultSkin);
-        const telemetry = await ensureTelemetry(stub, snap.telemetry, env, config.githubUsername, config.includePrivateMetrics);
+        const telemetry = await ensureTelemetry(
+          stub,
+          snap.telemetry,
+          env,
+          config.githubUsername,
+          config.includePrivateMetrics,
+          ctx
+        );
         const evo = computeEvolution(telemetry, snap.state);
         return Response.json({
           ok: true,
@@ -458,7 +519,14 @@ export default {
         const overrideScreen = parseScreenOverride(url.searchParams.get('screen'));
         const overrideLens = parseLensOverride(url.searchParams.get('lens'));
         const snap = await stub.getSnapshot(config.defaultScreen, config.defaultSkin);
-        const telemetry = await ensureTelemetry(stub, snap.telemetry, env, config.githubUsername, config.includePrivateMetrics);
+        const telemetry = await ensureTelemetry(
+          stub,
+          snap.telemetry,
+          env,
+          config.githubUsername,
+          config.includePrivateMetrics,
+          ctx
+        );
         const activeScreen = overrideScreen ?? snap.state.screen;
         const activeLens = overrideLens ?? snap.state.techLens;
         const evo = computeEvolution(telemetry, snap.state);
@@ -483,7 +551,7 @@ export default {
                 ? renderBossContent(t, uid, telemetry, snap.state, evo)
                 : renderOverviewContent(t, uid, config, telemetry, snap.state, evo, snap.pings);
 
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 460" width="100%" role="img" aria-label="${escHtml(config.displayName)} GitHub Live OS">
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="880" height="460" viewBox="0 0 880 460" role="img" aria-label="${escHtml(config.displayName)} GitHub Live OS">
 ${renderDefs(t, uid, evo, snap.state.charge)}
 <g clip-path="url(#vpClip-${uid})">
 ${renderHudBackdrop(t, uid, activeScreen)}
@@ -499,7 +567,14 @@ ${!t.isLight ? `<rect width="880" height="460" fill="url(#scanlines-${uid})" poi
         const barId = parseBarId(url.searchParams.get('id')) ?? 'tech';
         const mode = url.searchParams.get('mode') === 'light' ? 'light' : 'dark';
         const snap = await stub.getSnapshot(config.defaultScreen, config.defaultSkin);
-        const telemetry = await ensureTelemetry(stub, snap.telemetry, env, config.githubUsername, config.includePrivateMetrics);
+        const telemetry = await ensureTelemetry(
+          stub,
+          snap.telemetry,
+          env,
+          config.githubUsername,
+          config.includePrivateMetrics,
+          ctx
+        );
         const evo = computeEvolution(telemetry, snap.state);
         const activeSkin = parseSkinOverride(url.searchParams.get('skin')) ?? config.defaultSkin;
         const t = resolveTheme(activeSkin, mode);

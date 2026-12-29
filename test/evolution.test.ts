@@ -300,6 +300,7 @@ describe('totalRepoCommits, cyber drawer bars, and oscilloscope waves', () => {
     const radarBar = renderDrawerBarSvg(theme, 't-bar', 'radar', telemetry, state, evo, pings);
     const bossBar = renderDrawerBarSvg(theme, 't-bar', 'boss', telemetry, state, evo, pings);
 
+    expect(techBar).toContain('width="880" height="48"');
     expect(techBar).toContain('NEURAL TECH MATRIX');
     expect(techBar).toContain('CLICK TO EXPAND');
     expect(techBar).toContain('Docker');

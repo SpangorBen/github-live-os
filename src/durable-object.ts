@@ -30,12 +30,14 @@ function defaultState(defaultScreen: ScreenId, defaultSkin: SkinId): WorldState 
     partyBuff: 15,
     lastCombatPopup: 'AUTO-EVOLVED · READY',
     lastCombatColor: '#00F0FF',
-    lastFeed: 'Live edge world initialized — click controls below!',
+    lastFeed: 'Hero evolves from commits/streaks/green CI · Boss evolves from bugs/failed CI/idle days',
     lastActionAt: 0,
   };
 }
 
 export class ProfileWorldDO extends DurableObject<WorkerEnv> {
+  private lastRefreshClaimAt = 0;
+
   constructor(ctx: DurableObjectState, env: WorkerEnv) {
     super(ctx, env);
     this.ctx.blockConcurrencyWhile(async () => {
@@ -74,6 +76,13 @@ export class ProfileWorldDO extends DurableObject<WorkerEnv> {
     const pings = this.getJson<VisitorPing[]>('pings') ?? [];
     const squads = this.getJson<SquadEntry[]>('squads') ?? [];
     return { state, telemetry, pings, squads };
+  }
+
+  async claimTelemetryRefresh(cooldownMs = 60_000): Promise<boolean> {
+    const now = Date.now();
+    if (now - this.lastRefreshClaimAt < cooldownMs) return false;
+    this.lastRefreshClaimAt = now;
+    return true;
   }
 
   async saveTelemetry(telemetry: GitHubTelemetry): Promise<void> {
